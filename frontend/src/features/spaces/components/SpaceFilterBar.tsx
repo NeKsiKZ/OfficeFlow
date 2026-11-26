@@ -8,7 +8,8 @@ interface SpaceFilterBarProps {
 
 export function SpaceFilterBar({ filters, onChange }: SpaceFilterBarProps) {
   return (
-    <div className="of-material grid grid-cols-1 gap-3 rounded-[20px] p-4 md:grid-cols-4">
+    <div className="of-grid-frame grid grid-cols-1 md:grid-cols-4">
+      <div className="of-grid-cell grid grid-cols-1 gap-4 p-4 md:col-span-4 md:grid-cols-4">
       <label className="block space-y-1.5">
         <span className="of-label">Space type</span>
         <select
@@ -78,6 +79,7 @@ export function SpaceFilterBar({ filters, onChange }: SpaceFilterBarProps) {
         >
           Clear filters
         </button>
+      </div>
       </div>
     </div>
   )

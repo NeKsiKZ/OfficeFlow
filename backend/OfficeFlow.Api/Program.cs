@@ -90,6 +90,22 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
+var webRoot = Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
+Directory.CreateDirectory(webRoot);
+builder.Environment.WebRootPath = webRoot;
+builder.Services.PostConfigure<OfficeFlow.Application.Common.Options.FloorPlanStorageOptions>(options =>
+{
+    if (string.IsNullOrWhiteSpace(options.WebRootPath))
+    {
+        options.WebRootPath = webRoot;
+    }
+
+    if (options.MaxUploadBytes <= 0)
+    {
+        options.MaxUploadBytes = 15 * 1024 * 1024;
+    }
+});
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -110,6 +126,8 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseCors(frontendCorsPolicy);
+
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();

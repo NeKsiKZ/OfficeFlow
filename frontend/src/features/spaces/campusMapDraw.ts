@@ -6,7 +6,7 @@ import { formatFloorLabel, type CampusFloor } from './floors'
 import type { MapPlacement, MapZone } from './mapLayout'
 import { SpaceType } from './types'
 
-/** Apple-like hit padding around interactive tiles (points). */
+/** Hit padding around interactive tiles (points). */
 export const MAP_HIT_PADDING = 10
 
 export interface CampusMapDrawState {
@@ -44,22 +44,15 @@ function pctH(height: number, heightPercent: number): number {
   return (heightPercent / 100) * height
 }
 
-function roundRectPath(
+function sharpRectPath(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   w: number,
   h: number,
-  r: number,
 ): void {
-  const radius = Math.min(r, w / 2, h / 2)
   ctx.beginPath()
-  ctx.moveTo(x + radius, y)
-  ctx.arcTo(x + w, y, x + w, y + h, radius)
-  ctx.arcTo(x + w, y + h, x, y + h, radius)
-  ctx.arcTo(x, y + h, x, y, radius)
-  ctx.arcTo(x, y, x + w, y, radius)
-  ctx.closePath()
+  ctx.rect(x, y, w, h)
 }
 
 function drawFloorBackground(
@@ -69,15 +62,7 @@ function drawFloorBackground(
   floor: CampusFloor,
   palette: CampusMapPalette,
 ): void {
-  const gradient = ctx.createLinearGradient(0, 0, 0, height)
-  if (floor === 0) {
-    gradient.addColorStop(0, palette.outdoor)
-    gradient.addColorStop(1, palette.floorAlt)
-  } else {
-    gradient.addColorStop(0, palette.floor)
-    gradient.addColorStop(1, palette.floorAlt)
-  }
-  ctx.fillStyle = gradient
+  ctx.fillStyle = floor === 0 ? palette.outdoor : palette.floor
   ctx.fillRect(0, 0, width, height)
 
   ctx.save()
@@ -97,19 +82,6 @@ function drawFloorBackground(
     ctx.stroke()
   }
   ctx.restore()
-
-  const vignette = ctx.createRadialGradient(
-    width * 0.5,
-    height * 0.42,
-    Math.min(width, height) * 0.18,
-    width * 0.5,
-    height * 0.5,
-    Math.max(width, height) * 0.75,
-  )
-  vignette.addColorStop(0, 'rgba(0,0,0,0)')
-  vignette.addColorStop(1, 'rgba(0,0,0,0.07)')
-  ctx.fillStyle = vignette
-  ctx.fillRect(0, 0, width, height)
 }
 
 function drawBuilding(
@@ -124,39 +96,20 @@ function drawBuilding(
   const w = pctW(width, zone.widthPercent)
   const h = pctH(height, zone.heightPercent)
 
-  // Depth shadow (thicker material)
-  ctx.save()
-  ctx.shadowColor = palette.buildingShadow
-  ctx.shadowBlur = 22
-  ctx.shadowOffsetY = 8
-  roundRectPath(ctx, x, y, w, h, 16)
-  const fill = ctx.createLinearGradient(x, y, x, y + h)
-  fill.addColorStop(0, palette.buildingFill)
-  fill.addColorStop(1, palette.buildingFillBottom)
-  ctx.fillStyle = fill
+  sharpRectPath(ctx, x + 4, y + 4, w, h)
+  ctx.fillStyle = palette.buildingStroke
+  ctx.globalAlpha = 0.35
   ctx.fill()
-  ctx.restore()
+  ctx.globalAlpha = 1
 
-  // Outer wall
-  roundRectPath(ctx, x, y, w, h, 16)
+  sharpRectPath(ctx, x, y, w, h)
+  ctx.fillStyle = palette.buildingFill
+  ctx.fill()
   ctx.strokeStyle = palette.buildingStroke
   ctx.lineWidth = 1.5
   ctx.stroke()
 
-  // Specular top edge — light catching the material
-  ctx.save()
-  ctx.beginPath()
-  roundRectPath(ctx, x + 1, y + 1, w - 2, h - 2, 15)
-  ctx.clip()
-  const sheen = ctx.createLinearGradient(x, y, x, y + 28)
-  sheen.addColorStop(0, palette.buildingHighlight)
-  sheen.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = sheen
-  ctx.fillRect(x, y, w, 28)
-  ctx.restore()
-
-  // Inner wall
-  roundRectPath(ctx, x + 6, y + 6, w - 12, h - 12, 12)
+  sharpRectPath(ctx, x + 6, y + 6, w - 12, h - 12)
   ctx.strokeStyle = palette.buildingStroke
   ctx.globalAlpha = 0.28
   ctx.lineWidth = 1
@@ -178,7 +131,7 @@ function drawParkingLot(
   const w = pctW(width, zone.widthPercent)
   const h = pctH(height, zone.heightPercent)
 
-  roundRectPath(ctx, x, y, w, h, 14)
+  sharpRectPath(ctx, x, y, w, h)
   ctx.fillStyle = palette.parkingLotFill
   ctx.fill()
   ctx.setLineDash([6, 5])
@@ -200,8 +153,7 @@ function drawZoneLabel(
   ctx.save()
   ctx.fillStyle = color
   // Slight positive tracking feel via spaced uppercase + weight
-  ctx.font =
-    '650 10px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.font = '500 10px "IBM Plex Mono", ui-monospace, monospace'
   ctx.textBaseline = 'middle'
   ctx.fillText(text.toUpperCase(), x, y)
   ctx.restore()
@@ -219,17 +171,17 @@ function drawDeskGlyph(
   const deskH = Math.min(h * 0.2, 11)
   const deskX = x + (w - deskW) / 2
   const deskY = y + h * 0.26
-  roundRectPath(ctx, deskX, deskY, deskW, deskH, 3)
+  sharpRectPath(ctx, deskX, deskY, deskW, deskH)
   ctx.strokeStyle = stroke
   ctx.globalAlpha = 0.5
-  ctx.lineWidth = 1.2
+  ctx.lineWidth = 1.5
   ctx.stroke()
   ctx.globalAlpha = 1
 
   const chairW = deskW * 0.34
   const chairX = x + (w - chairW) / 2
   const chairY = deskY + deskH + 4
-  roundRectPath(ctx, chairX, chairY, chairW, 4.5, 2)
+  sharpRectPath(ctx, chairX, chairY, chairW, 4.5)
   ctx.stroke()
 }
 
@@ -253,14 +205,15 @@ function drawSpaceTile(
   const colors = colorsForSpaceType(placement.space.type, palette)
   const inactive = !placement.space.isActive
 
-  let scale = 1
+  let offsetX = 0
+  let offsetY = 0
   if (!reduceMotion) {
     if (pressed) {
-      scale = 1 - 0.03 * pressAmount // → 0.97
+      offsetX = 2 * pressAmount
+      offsetY = 2 * pressAmount
     } else if (hovered) {
-      scale = 1 + 0.025 * hoverAmount
-    } else if (selected) {
-      scale = 1.02
+      offsetX = -2 * hoverAmount
+      offsetY = -2 * hoverAmount
     }
   }
 
@@ -269,49 +222,45 @@ function drawSpaceTile(
     ctx.globalAlpha = palette.inactiveAlpha
   }
 
-  const cx = x + w / 2
-  const cy = y + h / 2
-  ctx.translate(cx, cy)
-  ctx.scale(scale, scale)
-  ctx.translate(-cx, -cy)
+  ctx.translate(offsetX, offsetY)
 
   if (hovered && hoverAmount > 0.01) {
-    roundRectPath(ctx, x - 4, y - 4, w + 8, h + 8, 13)
-    ctx.fillStyle = colors.hover
+    sharpRectPath(ctx, x + 3, y + 3, w, h)
+    ctx.fillStyle = palette.selectedRing
     ctx.globalAlpha = (inactive ? palette.inactiveAlpha : 1) * hoverAmount
     ctx.fill()
     ctx.globalAlpha = inactive ? palette.inactiveAlpha : 1
   }
 
   if (selected) {
-    roundRectPath(ctx, x - 5, y - 5, w + 10, h + 10, 14)
-    ctx.strokeStyle = palette.selectedGlow
-    ctx.lineWidth = 6
-    ctx.stroke()
-    roundRectPath(ctx, x - 3, y - 3, w + 6, h + 6, 12)
+    sharpRectPath(ctx, x - 3, y - 3, w + 6, h + 6)
     ctx.strokeStyle = palette.selectedRing
     ctx.lineWidth = 2
     ctx.stroke()
   }
 
-  roundRectPath(ctx, x, y, w, h, 11)
-  const tileFill = ctx.createLinearGradient(x, y, x, y + h)
-  tileFill.addColorStop(0, colors.fill)
-  tileFill.addColorStop(1, colors.fill)
-  ctx.fillStyle = tileFill
+  sharpRectPath(ctx, x, y, w, h)
+  ctx.fillStyle = colors.fill
   ctx.fill()
 
-  // Top highlight on tile (material catch light)
-  ctx.save()
-  ctx.beginPath()
-  roundRectPath(ctx, x + 1, y + 1, w - 2, h - 2, 10)
-  ctx.clip()
-  const tileSheen = ctx.createLinearGradient(x, y, x, y + 16)
-  tileSheen.addColorStop(0, 'rgba(255,255,255,0.35)')
-  tileSheen.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = tileSheen
-  ctx.fillRect(x, y, w, 16)
-  ctx.restore()
+  if (inactive) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(x, y, w, h)
+    ctx.clip()
+    ctx.strokeStyle = palette.ink
+    ctx.globalAlpha = 0.12
+    ctx.lineWidth = 1
+    const step = 8
+    for (let d = -h; d < w + h; d += step) {
+      ctx.beginPath()
+      ctx.moveTo(x + d, y)
+      ctx.lineTo(x + d + h, y + h)
+      ctx.stroke()
+    }
+    ctx.restore()
+    ctx.globalAlpha = palette.inactiveAlpha
+  }
 
   ctx.strokeStyle = selected ? palette.selectedRing : colors.stroke
   ctx.lineWidth = selected ? 2 : 1.5
@@ -336,7 +285,7 @@ function drawSpaceTile(
   // Vibrancy-ish labels: heavier weight, higher contrast
   const nameSize = w < 70 ? 9.5 : 11.5
   ctx.fillStyle = palette.ink
-  ctx.font = `650 ${nameSize}px ui-sans-serif, system-ui, -apple-system, sans-serif`
+  ctx.font = `600 ${nameSize}px "Space Grotesk", system-ui, sans-serif`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
 
@@ -351,8 +300,7 @@ function drawSpaceTile(
 
   if (h > 42 && w > 50) {
     ctx.fillStyle = palette.mutedLabel
-    ctx.font =
-      '600 9px ui-sans-serif, system-ui, -apple-system, sans-serif'
+    ctx.font = '500 9px "IBM Plex Mono", ui-monospace, monospace'
     ctx.fillText(placement.space.code, x + w / 2, nameY + nameSize + 3)
   }
 
@@ -371,14 +319,14 @@ function drawEmptyFloorMessage(
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.font =
-    '600 15px ui-sans-serif, system-ui, -apple-system, sans-serif'
+    '600 15px "Space Grotesk", system-ui, sans-serif'
   ctx.fillText(
     `No spaces on ${formatFloorLabel(floor)} yet.`,
     width / 2,
     height / 2 - 10,
   )
   ctx.font =
-    '500 12px ui-sans-serif, system-ui, -apple-system, sans-serif'
+    '500 12px "IBM Plex Mono", ui-monospace, monospace'
   ctx.globalAlpha = 0.72
   ctx.fillText(
     'Managers will be able to arrange this floor later.',

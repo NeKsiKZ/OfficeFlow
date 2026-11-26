@@ -28,4 +28,13 @@ public interface IReservationRepository
         CancellationToken cancellationToken = default);
 
     Task<bool> ExistsForSpaceAsync(Guid spaceId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Pending or Confirmed reservations for the given spaces whose period overlaps [fromUtc, toUtc).
+    /// </summary>
+    Task<IReadOnlyList<Reservation>> GetActiveOverlappingForSpacesAsync(
+        IReadOnlyCollection<Guid> spaceIds,
+        DateTime fromUtc,
+        DateTime toUtc,
+        CancellationToken cancellationToken = default);
 }

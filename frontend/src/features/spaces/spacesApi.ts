@@ -46,6 +46,25 @@ export async function createSpace(
   return response.data
 }
 
+export interface UpdateSpacePayload {
+  name: string
+  hourlyRate?: number | null
+  monthlySubscriptionRate?: number | null
+  areaSquareMeters?: number | null
+  capacity?: number | null
+  spotNumber?: string | null
+  description?: string | null
+  currency?: string
+}
+
+export async function updateSpace(
+  id: string,
+  payload: UpdateSpacePayload,
+): Promise<Space> {
+  const response = await axiosClient.put<Space>(`/spaces/${id}`, payload)
+  return response.data
+}
+
 export async function deleteSpace(id: string): Promise<void> {
   await axiosClient.delete(`/spaces/${id}`)
 }

@@ -7,6 +7,7 @@ using OfficeFlow.Infrastructure.Auth;
 using OfficeFlow.Infrastructure.Background;
 using OfficeFlow.Infrastructure.Persistence;
 using OfficeFlow.Infrastructure.Repositories;
+using OfficeFlow.Infrastructure.Storage;
 
 namespace OfficeFlow.Infrastructure;
 
@@ -21,6 +22,8 @@ public static class DependencyInjection
                 "Connection string 'DefaultConnection' was not found.");
 
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
+        services.Configure<FloorPlanStorageOptions>(
+            configuration.GetSection(FloorPlanStorageOptions.SectionName));
 
         services.AddDbContext<ApplicationDbContext>(options =>
             options.UseNpgsql(connectionString));
@@ -29,6 +32,8 @@ public static class DependencyInjection
         services.AddScoped<IReservationRepository, ReservationRepository>();
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<IAdditionalServiceRepository, AdditionalServiceRepository>();
+        services.AddScoped<IFloorPlanRepository, FloorPlanRepository>();
+        services.AddScoped<IFloorPlanFileStorage, FloorPlanFileStorage>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddHostedService<ReservationCompletionService>();

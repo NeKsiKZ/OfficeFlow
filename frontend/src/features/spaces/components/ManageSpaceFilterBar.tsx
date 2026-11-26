@@ -11,7 +11,7 @@ export function ManageSpaceFilterBar({
   onChange,
 }: ManageSpaceFilterBarProps) {
   return (
-    <div className="of-material grid grid-cols-1 gap-3 rounded-[20px] p-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="grid grid-cols-1 gap-4 border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)] p-4 sm:grid-cols-2 lg:grid-cols-5">
       <label className="block space-y-1.5">
         <span className="of-label">Type</span>
         <select

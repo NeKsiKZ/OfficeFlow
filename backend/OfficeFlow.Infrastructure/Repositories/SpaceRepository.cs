@@ -61,6 +61,17 @@ public sealed class SpaceRepository : ISpaceRepository
         };
     }
 
+    public async Task<IReadOnlyList<Space>> GetByFloorNumberAsync(
+        int floorNumber,
+        CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Spaces
+            .AsNoTracking()
+            .Where(space => space.FloorNumber == floorNumber)
+            .OrderBy(space => space.Name)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task AddAsync(Space space, CancellationToken cancellationToken = default)
     {
         await _dbContext.Spaces.AddAsync(space, cancellationToken);

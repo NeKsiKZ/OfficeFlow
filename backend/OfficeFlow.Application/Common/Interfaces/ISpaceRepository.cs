@@ -15,6 +15,10 @@ public interface ISpaceRepository
         decimal? maxPrice = null,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<Space>> GetByFloorNumberAsync(
+        int floorNumber,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(Space space, CancellationToken cancellationToken = default);
 
     Task DeleteAsync(Space space, CancellationToken cancellationToken = default);

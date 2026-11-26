@@ -20,9 +20,14 @@ public abstract class Space : Entity
 
     /// <summary>
     /// Campus floor index used by the map (-2 basement … 0 ground … 2 upper).
-    /// Layout customization per floor is planned for managers later.
     /// </summary>
     public int FloorNumber { get; private set; }
+
+    /// <summary>
+    /// Optional polygon on the floor plan (normalized 0–1 image coordinates).
+    /// Null when the space is not drawn on the map yet.
+    /// </summary>
+    public MapPolygon? MapPolygon { get; private set; }
 
     public abstract SpaceType Type { get; }
 
@@ -80,8 +85,21 @@ public abstract class Space : Entity
                 $"Floor number must be between {MinFloorNumber} and {MaxFloorNumber}.");
         }
 
+        if (FloorNumber != floorNumber)
+        {
+            ClearMapPolygon();
+        }
+
         FloorNumber = floorNumber;
     }
+
+    public void SetMapPolygon(MapPolygon polygon)
+    {
+        ArgumentNullException.ThrowIfNull(polygon);
+        MapPolygon = polygon;
+    }
+
+    public void ClearMapPolygon() => MapPolygon = null;
 
     public abstract Money CalculateCost(DateRange period);
 

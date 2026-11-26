@@ -5,32 +5,36 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { useTheme } from '../../../theme/ThemeProvider'
-import {
-  drawCampusMap,
-  hitTestPlacement,
-  MAP_HIT_PADDING,
-} from '../campusMapDraw'
 import { getCampusMapPalette } from '../campusMapPalette'
+import {
+  drawFloorMap,
+  hitTestFloorSpace,
+  polygonCentroid,
+} from '../floorMapDraw'
+import {
+  getAvailabilityLabel,
+  type FloorMapSpace,
+} from '../floorMapTypes'
 import type { CampusFloor } from '../floors'
-import type { MapPlacement, MapZone } from '../mapLayout'
-import { formatSpaceRate, SpaceType, type Space } from '../types'
+import { formatSpaceRate, getSpaceTypeLabel } from '../types'
 
 interface CampusMapCanvasProps {
   floor: CampusFloor
-  zones: MapZone[]
-  placements: MapPlacement[]
-  selectedSpace: Space | null
-  onSelect: (space: Space) => void
+  imageUrl: string | null
+  spaces: FloorMapSpace[]
+  selectedSpaceId: string | null
+  onSelect: (space: FloorMapSpace) => void
+  emptyMessage: string | null
   ariaLabel: string
 }
 
 interface DisplaySnapshot {
   floor: CampusFloor
-  zones: MapZone[]
-  placements: MapPlacement[]
+  imageUrl: string | null
+  spaces: FloorMapSpace[]
+  emptyMessage: string | null
 }
 
-/** Critically damped-ish easing (Apple response ~0.08–0.16s). */
 function approach(
   current: number,
   target: number,
@@ -43,22 +47,30 @@ function approach(
 
 export function CampusMapCanvas({
   floor,
-  zones,
-  placements,
-  selectedSpace,
+  imageUrl,
+  spaces,
+  selectedSpaceId,
   onSelect,
+  emptyMessage,
   ariaLabel,
 }: CampusMapCanvasProps) {
   const { resolved } = useTheme()
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [roomHoverTip, setRoomHoverTip] = useState<MapPlacement | null>(null)
+  const [hoverTip, setHoverTip] = useState<FloorMapSpace | null>(null)
+  const [loadedImage, setLoadedImage] = useState<HTMLImageElement | null>(null)
 
   const sizeRef = useRef({ width: 0, height: 0 })
-  const displayRef = useRef<DisplaySnapshot>({ floor, zones, placements })
+  const displayRef = useRef<DisplaySnapshot>({
+    floor,
+    imageUrl,
+    spaces,
+    emptyMessage,
+  })
   const pendingRef = useRef<DisplaySnapshot | null>(null)
-  const selectedIdRef = useRef<string | null>(selectedSpace?.id ?? null)
+  const selectedIdRef = useRef<string | null>(selectedSpaceId)
   const themeRef = useRef(resolved)
+  const imageRef = useRef<HTMLImageElement | null>(null)
 
   const hoveredIdRef = useRef<string | null>(null)
   const pressedIdRef = useRef<string | null>(null)
@@ -73,36 +85,72 @@ export function CampusMapCanvas({
   const lastTsRef = useRef(0)
 
   useEffect(() => {
-    selectedIdRef.current = selectedSpace?.id ?? null
-  }, [selectedSpace?.id])
+    selectedIdRef.current = selectedSpaceId
+  }, [selectedSpaceId])
 
   useEffect(() => {
     themeRef.current = resolved
   }, [resolved])
 
   useEffect(() => {
-    const current = displayRef.current
-    const next: DisplaySnapshot = { floor, zones, placements }
+    if (!imageUrl) {
+      imageRef.current = null
+      setLoadedImage(null)
+      return
+    }
 
-    if (current.floor === floor) {
-      // Same floor — update layout live (filters etc.)
+    let cancelled = false
+    const img = new Image()
+    img.decoding = 'async'
+    img.onload = () => {
+      if (cancelled) {
+        return
+      }
+      imageRef.current = img
+      setLoadedImage(img)
+    }
+    img.onerror = () => {
+      if (cancelled) {
+        return
+      }
+      imageRef.current = null
+      setLoadedImage(null)
+    }
+    img.src = imageUrl
+
+    return () => {
+      cancelled = true
+    }
+  }, [imageUrl])
+
+  useEffect(() => {
+    const current = displayRef.current
+    const next: DisplaySnapshot = { floor, imageUrl, spaces, emptyMessage }
+    const floorChanged = current.floor !== floor
+
+    // Same floor — update placements / image live (filters, data refresh).
+    if (!floorChanged) {
       displayRef.current = next
       return
     }
 
+    // Floor switch — swap immediately so previous polygons never linger.
+    displayRef.current = next
+    pendingRef.current = null
+    hoveredIdRef.current = null
+    pressedIdRef.current = null
+    setHoverTip(null)
+
     if (reduceMotionRef.current) {
-      displayRef.current = next
-      pendingRef.current = null
       contentOpacityRef.current = 1
       contentTargetRef.current = 1
       return
     }
 
-    // Fade out → swap snapshot → fade in (spatial consistency)
-    pendingRef.current = next
-    contentTargetRef.current = 0
-    setRoomHoverTip(null)
-  }, [floor, zones, placements])
+    // Optional short fade-in of the new floor only (no fade-out of old zones).
+    contentOpacityRef.current = 0
+    contentTargetRef.current = 1
+  }, [floor, imageUrl, spaces, emptyMessage])
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -194,12 +242,12 @@ export function CampusMapCanvas({
         if (ctx) {
           const display = displayRef.current
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-          drawCampusMap(ctx, {
+          drawFloorMap(ctx, {
             width,
             height,
             floor: display.floor,
-            zones: display.zones,
-            placements: display.placements,
+            image: imageRef.current,
+            spaces: display.spaces,
             palette: getCampusMapPalette(themeRef.current),
             hoveredId: hoveredIdRef.current,
             selectedId: selectedIdRef.current,
@@ -208,6 +256,7 @@ export function CampusMapCanvas({
             hoverAmount: hoverAmountRef.current,
             pressAmount: pressAmountRef.current,
             reduceMotion,
+            emptyMessage: display.emptyMessage,
           })
         }
       }
@@ -219,7 +268,7 @@ export function CampusMapCanvas({
     return () => {
       cancelAnimationFrame(rafRef.current)
     }
-  }, [])
+  }, [loadedImage])
 
   function pointerToLocal(event: ReactPointerEvent<HTMLCanvasElement>): {
     x: number
@@ -254,30 +303,25 @@ export function CampusMapCanvas({
     }
 
     const { x, y } = pointerToLocal(event)
-    const hit = hitTestPlacement(
-      displayRef.current.placements,
+    const hit = hitTestFloorSpace(
+      displayRef.current.spaces,
       width,
       height,
       x,
       y,
-      MAP_HIT_PADDING,
     )
 
     if (pressedIdRef.current && pressOriginRef.current) {
       const dx = x - pressOriginRef.current.x
       const dy = y - pressOriginRef.current.y
-      if (Math.hypot(dx, dy) > 12 || hit?.space.id !== pressedIdRef.current) {
+      if (Math.hypot(dx, dy) > 12 || hit?.id !== pressedIdRef.current) {
         pressedIdRef.current = null
       }
     }
 
     if (event.pointerType === 'mouse') {
-      hoveredIdRef.current = hit?.space.id ?? null
-      const nextTip =
-        hit?.space.type === SpaceType.Room ? hit : null
-      setRoomHoverTip((current) =>
-        current?.space.id === nextTip?.space.id ? current : nextTip,
-      )
+      hoveredIdRef.current = hit?.id ?? null
+      setHoverTip((current) => (current?.id === hit?.id ? current : hit))
     }
 
     setCursor(hit ? 'pointer' : 'default')
@@ -290,20 +334,18 @@ export function CampusMapCanvas({
     }
 
     const { x, y } = pointerToLocal(event)
-    const hit = hitTestPlacement(
-      displayRef.current.placements,
+    const hit = hitTestFloorSpace(
+      displayRef.current.spaces,
       width,
       height,
       x,
       y,
-      MAP_HIT_PADDING,
     )
 
-    // Instant press feedback (pointer-down, not click)
     if (hit) {
-      pressedIdRef.current = hit.space.id
+      pressedIdRef.current = hit.id
       pressOriginRef.current = { x, y }
-      hoveredIdRef.current = hit.space.id
+      hoveredIdRef.current = hit.id
       event.currentTarget.setPointerCapture(event.pointerId)
     } else {
       pressedIdRef.current = null
@@ -322,17 +364,16 @@ export function CampusMapCanvas({
     }
 
     const { x, y } = pointerToLocal(event)
-    const hit = hitTestPlacement(
-      displayRef.current.placements,
+    const hit = hitTestFloorSpace(
+      displayRef.current.spaces,
       width,
       height,
       x,
       y,
-      MAP_HIT_PADDING,
     )
 
-    if (hit && hit.space.id === pressedId) {
-      onSelect(hit.space)
+    if (hit && hit.id === pressedId) {
+      onSelect(hit)
     }
   }
 
@@ -344,17 +385,14 @@ export function CampusMapCanvas({
   function handlePointerLeave() {
     if (!pressedIdRef.current) {
       hoveredIdRef.current = null
-      setRoomHoverTip(null)
+      setHoverTip(null)
       setCursor('default')
     }
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="relative aspect-[16/10] w-full"
-    >
-      <div className="of-map-floor absolute inset-0 overflow-hidden rounded-[22px] border border-ink-200/80 shadow-material">
+    <div ref={containerRef} className="relative aspect-[16/10] w-full">
+      <div className="of-map-floor absolute inset-0 overflow-hidden border border-[color:var(--of-separator)]">
         <canvas
           ref={canvasRef}
           role="application"
@@ -369,15 +407,13 @@ export function CampusMapCanvas({
         />
       </div>
 
-      {roomHoverTip ? (
-        <RoomHoverTooltip placement={roomHoverTip} />
-      ) : null}
+      {hoverTip ? <SpaceHoverTooltip space={hoverTip} /> : null}
     </div>
   )
 }
 
-function RoomHoverTooltip({ placement }: { placement: MapPlacement }) {
-  const { space } = placement
+function SpaceHoverTooltip({ space }: { space: FloorMapSpace }) {
+  const centroid = polygonCentroid(space.polygon)
   const area =
     space.areaSquareMeters != null
       ? `${space.areaSquareMeters} m²`
@@ -386,18 +422,29 @@ function RoomHoverTooltip({ placement }: { placement: MapPlacement }) {
   return (
     <div
       role="tooltip"
-      className="of-material pointer-events-none absolute z-20 min-w-[9.5rem] rounded-[12px] px-3 py-2 shadow-material"
+      className="pointer-events-none absolute z-20 min-w-[10rem] border border-[color:var(--of-separator)] bg-[color:var(--of-bg)] px-3 py-2 shadow-hard"
       style={{
-        left: `${placement.leftPercent + placement.widthPercent / 2}%`,
-        top: `${placement.topPercent}%`,
+        left: `${centroid.x * 100}%`,
+        top: `${centroid.y * 100}%`,
         transform: 'translate(-50%, calc(-100% - 10px))',
       }}
     >
       <p className="text-[0.8125rem] font-semibold tracking-[-0.01em] text-ink-900">
         {space.name}
       </p>
-      <p className="of-caption mt-1 text-ink-600">{formatSpaceRate(space)}</p>
+      <p className="of-caption mt-1 text-ink-600">
+        {getSpaceTypeLabel(space.type)} ·{' '}
+        {formatSpaceRate({
+          ...space,
+          floor: null,
+          zone: null,
+          level: null,
+        })}
+      </p>
       <p className="of-caption mt-0.5 text-ink-600">{area}</p>
+      <p className="of-caption mt-1">
+        <span className="of-stamp">{getAvailabilityLabel(space.availabilityStatus)}</span>
+      </p>
     </div>
   )
 }

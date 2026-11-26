@@ -19,20 +19,19 @@ export function FloorSwitcher({
 
   return (
     <div
-      className="of-material flex flex-wrap items-center gap-3 rounded-[18px] px-3 py-2.5"
+      className="flex flex-wrap items-stretch border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)]"
       role="group"
       aria-label="Floor selection"
     >
-      <div className="min-w-0">
-        <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-ink-400">
-          Floor
+      <div className="min-w-0 border-r border-[color:var(--of-separator)] px-4 py-3">
+        <p className="of-label">Floor</p>
+        <p className="mt-1 font-mono text-[0.8125rem] text-ink-900">
+          {formatFloorLabel(value)}
         </p>
-        <p className="of-caption mt-0.5 truncate">{formatFloorLabel(value)}</p>
       </div>
 
-      {/* Segmented control — denser material for wayfinding */}
-      <div className="ml-auto flex flex-wrap gap-0.5 rounded-[14px] bg-[color:var(--of-fill)] p-1">
-        {CAMPUS_FLOORS.map((floor) => {
+      <div className="ml-auto flex flex-wrap">
+        {CAMPUS_FLOORS.map((floor, i) => {
           const isActive = value === floor
           const hasSpaces = occupied.has(floor)
 
@@ -42,9 +41,10 @@ export function FloorSwitcher({
               type="button"
               onClick={() => onChange(floor)}
               className={[
-                'of-btn relative min-w-[2.5rem] rounded-[10px] px-2.5 py-1.5 text-[0.8125rem] font-semibold tracking-[-0.01em]',
+                'of-btn relative min-w-[2.75rem] border-0 px-3 py-3 text-[0.75rem]',
+                i > 0 ? 'border-l border-[color:var(--of-separator)]' : '',
                 isActive
-                  ? 'bg-[color:var(--of-bg-solid)] text-ink-900 shadow-sm'
+                  ? 'bg-brand-600 text-[color:var(--of-on-brand)]'
                   : 'text-ink-500',
               ].join(' ')}
               aria-pressed={isActive}
@@ -58,8 +58,8 @@ export function FloorSwitcher({
               {hasSpaces ? (
                 <span
                   className={[
-                    'absolute right-1 top-1 h-1.5 w-1.5 rounded-full',
-                    isActive ? 'bg-brand-600' : 'bg-brand-500/80',
+                    'absolute right-1.5 top-1.5 h-1.5 w-1.5',
+                    isActive ? 'bg-[color:var(--of-on-brand)]' : 'bg-brand-600',
                   ].join(' ')}
                   aria-hidden
                 />

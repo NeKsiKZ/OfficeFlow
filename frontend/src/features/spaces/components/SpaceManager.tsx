@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useMemo, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
 import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
@@ -158,26 +159,32 @@ export function SpaceManager() {
   return (
     <section className="space-y-6">
       <PageHeader
+        index="[04]"
         title="Space management"
         description="Add or remove desks, rooms, and parking spaces available in the office."
         action={
-          <button
-            type="button"
-            onClick={() => {
-              setIsFormOpen((open) => !open)
-              setFormError(null)
-            }}
-            className={isFormOpen ? 'of-btn-secondary' : 'of-btn-primary'}
-          >
-            {isFormOpen ? 'Cancel' : 'Dodaj przestrzeń'}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/manage-floor-plan" className="of-btn-secondary">
+              Floor plan editor
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setIsFormOpen((open) => !open)
+                setFormError(null)
+              }}
+              className={isFormOpen ? 'of-btn-secondary' : 'of-btn-primary'}
+            >
+              {isFormOpen ? 'Cancel' : 'Dodaj przestrzeń'}
+            </button>
+          </div>
         }
       />
 
       {isFormOpen ? (
         <form
           onSubmit={handleCreate}
-          className="of-material of-enter-delayed space-y-4 rounded-[20px] p-5"
+          className="of-enter-delayed space-y-4 border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)] p-5"
           style={{ transformOrigin: 'top right' }}
         >
           <div className="grid gap-4 sm:grid-cols-3">
@@ -286,14 +293,14 @@ export function SpaceManager() {
         <div className="space-y-3">
           <div className="of-surface of-enter-delayed overflow-x-auto">
             <table className="min-w-full divide-y divide-[color:var(--of-separator)] text-left text-[0.875rem]">
-              <thead className="bg-ink-50/80 text-ink-500">
+              <thead className="bg-[color:var(--of-bg)] text-ink-400">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Name</th>
-                  <th className="px-4 py-3 font-medium">Code</th>
-                  <th className="px-4 py-3 font-medium">Type</th>
-                  <th className="px-4 py-3 font-medium">Price</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium text-right">Actions</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Name</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Code</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Type</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Price</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Status</th>
+                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[color:var(--of-separator)]">
@@ -327,9 +334,11 @@ export function SpaceManager() {
                       </td>
                       <td className="px-4 py-3">{formatSpaceRate(space)}</td>
                       <td className="px-4 py-3">
-                        <span className="inline-flex rounded-pill bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700">
-                          {space.isActive ? 'Active' : 'Inactive'}
-                        </span>
+                        {space.isActive ? (
+                          <span className="of-stamp">■ AVAILABLE</span>
+                        ) : (
+                          <span className="of-stamp-danger">INACTIVE</span>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button

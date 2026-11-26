@@ -266,44 +266,46 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
     onClose()
   }
 
+  if (!isOpen) {
+    return null
+  }
+
   return (
-    <aside
-      className="of-surface flex max-h-[min(88dvh,820px)] flex-col overflow-hidden lg:sticky lg:top-24"
-      aria-label="Space summary"
-    >
-      <div className="flex items-start justify-between gap-3 border-b border-[color:var(--of-separator)] px-5 py-4">
-        <div className="min-w-0">
-          <p className="of-caption text-brand-700">Summary</p>
-          <h2 className="of-title mt-1 truncate">
-            {space
-              ? mode === 'form'
-                ? 'New reservation'
-                : space.name
-              : 'No selection'}
-          </h2>
-        </div>
-        {space ? (
+    <>
+      <button
+        type="button"
+        className="of-scrim"
+        aria-label="Close space drawer"
+        onClick={handleClose}
+      />
+      <aside
+        className="of-drawer of-enter"
+        aria-label="Space summary"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-[color:var(--of-separator)] px-5 py-4">
+          <div className="min-w-0">
+            <p className="of-section-index">[ DRAWING / DETAIL ]</p>
+            <h2 className="of-title mt-1 truncate">
+              {mode === 'form' ? 'New reservation' : space.name}
+            </h2>
+            <p className="mt-1 font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-ink-400">
+              {space.code}
+              {space.areaSquareMeters != null
+                ? ` // ${space.areaSquareMeters}m²`
+                : ''}
+            </p>
+          </div>
           <button
             type="button"
             onClick={handleClose}
             className="of-btn-ghost shrink-0 px-2.5 py-1.5 text-[0.8125rem]"
           >
-            Clear
+            Close
           </button>
-        ) : null}
-      </div>
-
-      {!space ? (
-        <div className="flex flex-1 flex-col justify-center gap-2 px-5 py-10">
-          <p className="text-[0.9375rem] font-medium tracking-[-0.01em] text-ink-800">
-            Select a space
-          </p>
-          <p className="of-caption">
-            Choose a desk, room, or parking spot on the map or list to see
-            details and reserve.
-          </p>
         </div>
-      ) : (
+
         <>
           <div className="of-sheet-body flex-1 space-y-4 px-5 py-4">
             {successMessage ? (
@@ -312,7 +314,18 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
               </div>
             ) : null}
 
-            <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {space.isActive ? (
+                <span className="of-stamp">■ AVAILABLE</span>
+              ) : (
+                <span className="of-stamp-danger">OCCUPIED</span>
+              )}
+              <span className="of-stamp-brand">
+                {getSpaceTypeLabel(space.type).toUpperCase()}
+              </span>
+            </div>
+
+            <div className="space-y-3 border-t border-[color:var(--of-separator)] pt-4">
               <DetailRow label="Type" value={getSpaceTypeLabel(space.type)} />
               <DetailRow label="Code" value={space.code} />
               <DetailRow
@@ -435,7 +448,7 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
                         {estimatedTotal != null ? (
                           <p>
                             Estimated total:{' '}
-                            <span className="font-semibold text-brand-700">
+                            <span className="font-semibold text-brand-600">
                               {estimatedTotal.toFixed(2)}{' '}
                               {space.currency ?? 'PLN'}
                             </span>
@@ -476,7 +489,7 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
                     {estimatedTotal != null ? (
                       <div className="of-alert-info">
                         Estimated total:{' '}
-                        <span className="font-semibold text-brand-700">
+                        <span className="font-semibold text-brand-600">
                           {estimatedTotal.toFixed(2)} {space.currency ?? 'PLN'}
                         </span>
                       </div>
@@ -506,7 +519,7 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
                         return (
                           <label
                             key={service.id}
-                            className="flex cursor-pointer items-start gap-3 rounded-[12px] bg-[color:var(--of-fill)] px-3 py-2.5"
+                            className="flex cursor-pointer items-start gap-3 border border-[color:var(--of-separator)] bg-[color:var(--of-bg)] px-3 py-2.5"
                           >
                             <input
                               type="checkbox"
@@ -533,7 +546,7 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
                       {selectedServiceIds.length > 0 ? (
                         <p className="of-caption pt-1">
                           Selected add-ons:{' '}
-                          <span className="font-semibold text-brand-700">
+                          <span className="font-semibold text-brand-600">
                             {selectedServicesTotal.toFixed(2)} PLN
                           </span>
                           {monthly ? (
@@ -565,9 +578,9 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
                   setSubmitError(null)
                   setMode('form')
                 }}
-                className="of-btn-primary w-full py-3.5"
+                className="of-btn-accent w-full py-3.5"
               >
-                Zarezerwuj
+                Reserve
               </button>
             ) : (
               <>
@@ -580,9 +593,9 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
                     !tenantId ||
                     tenants.length === 0
                   }
-                  className="of-btn-primary w-full py-3.5"
+                  className="of-btn-accent w-full py-3.5"
                 >
-                  {isSubmitting ? 'Saving...' : 'Potwierdź rezerwację'}
+                  {isSubmitting ? 'Saving...' : 'Confirm reservation'}
                 </button>
                 <button
                   type="button"
@@ -598,8 +611,8 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
             )}
           </div>
         </>
-      )}
-    </aside>
+      </aside>
+    </>
   )
 }
 
@@ -618,7 +631,7 @@ function DetailRow({
       <p
         className={
           emphasis
-            ? 'mt-1 text-lg font-semibold tracking-[-0.015em] text-brand-700'
+            ? 'mt-1 text-lg font-semibold tracking-[-0.015em] text-brand-600'
             : 'mt-1 text-[0.9375rem] text-ink-900'
         }
       >

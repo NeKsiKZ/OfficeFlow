@@ -35,7 +35,7 @@ export function applyResolvedTheme(resolved: ResolvedTheme): void {
   root.classList.toggle('dark', resolved === 'dark')
   root.style.colorScheme = resolved
 
-  const themeColor = resolved === 'dark' ? '#2A2830' : '#F3F2F4'
+  const themeColor = resolved === 'dark' ? '#141517' : '#F2F0EA'
   document
     .querySelectorAll('meta[name="theme-color"]')
     .forEach((meta) => meta.setAttribute('content', themeColor))

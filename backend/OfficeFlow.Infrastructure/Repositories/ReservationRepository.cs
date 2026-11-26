@@ -90,6 +90,31 @@ public sealed class ReservationRepository : IReservationRepository
             .AnyAsync(reservation => reservation.SpaceId == spaceId, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Reservation>> GetActiveOverlappingForSpacesAsync(
+        IReadOnlyCollection<Guid> spaceIds,
+        DateTime fromUtc,
+        DateTime toUtc,
+        CancellationToken cancellationToken = default)
+    {
+        if (spaceIds.Count == 0)
+        {
+            return [];
+        }
+
+        var from = NormalizeUtc(fromUtc);
+        var to = NormalizeUtc(toUtc);
+
+        return await _dbContext.Reservations
+            .AsNoTracking()
+            .Where(reservation =>
+                spaceIds.Contains(reservation.SpaceId) &&
+                (reservation.Status == ReservationStatus.Pending ||
+                 reservation.Status == ReservationStatus.Confirmed) &&
+                reservation.Period.StartUtc < to &&
+                reservation.Period.EndUtc > from)
+            .ToListAsync(cancellationToken);
+    }
+
     private static DateTime NormalizeUtc(DateTime value) =>
         value.Kind switch
         {

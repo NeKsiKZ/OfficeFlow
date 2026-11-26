@@ -127,6 +127,7 @@ function ManagerReservationsPanel() {
   return (
     <section className="space-y-6">
       <PageHeader
+        index="[05]"
         title="Reservations"
         description="Review pending requests, confirm bookings, or cancel reservations."
       />
@@ -174,14 +175,14 @@ function ManagerReservationsPanel() {
         <div className="space-y-3">
           <div className="of-surface of-enter-delayed overflow-x-auto">
             <table className="min-w-full divide-y divide-[color:var(--of-separator)] text-left text-[0.875rem]">
-              <thead className="bg-ink-50/80 text-ink-500">
+              <thead className="bg-[color:var(--of-bg)] text-ink-400">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Space</th>
-                  <th className="px-4 py-3 font-medium">From</th>
-                  <th className="px-4 py-3 font-medium">To</th>
-                  <th className="px-4 py-3 font-medium">Cost</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium text-right">Actions</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Space</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">From</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">To</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Cost</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Status</th>
+                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[color:var(--of-separator)]">
@@ -198,7 +199,7 @@ function ManagerReservationsPanel() {
                       <td className="px-4 py-3 text-ink-500">
                         {formatDateTime(reservation.endTimeUtc)}
                       </td>
-                      <td className="px-4 py-3 font-semibold tracking-[-0.01em] text-brand-700">
+                      <td className="px-4 py-3 font-mono font-semibold tracking-[-0.01em] text-brand-600">
                         {reservation.totalCostAmount.toFixed(2)}{' '}
                         {reservation.currency}
                       </td>
@@ -257,9 +258,6 @@ function ManagerReservationsPanel() {
 }
 
 function StatusBadge({ status }: { status: Reservation['status'] }) {
-  return (
-    <span className="inline-flex rounded-pill bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700">
-      {getReservationStatusLabel(status)}
-    </span>
-  )
+  const label = getReservationStatusLabel(status).toUpperCase()
+  return <span className="of-stamp">{label}</span>
 }

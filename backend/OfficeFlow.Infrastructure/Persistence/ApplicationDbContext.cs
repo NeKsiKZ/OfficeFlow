@@ -17,6 +17,7 @@ public sealed class ApplicationDbContext : DbContext
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<AdditionalService> AdditionalServices => Set<AdditionalService>();
+    public DbSet<FloorPlan> FloorPlans => Set<FloorPlan>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

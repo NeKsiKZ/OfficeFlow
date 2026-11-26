@@ -28,7 +28,7 @@ You are an expert software architect and senior full-stack developer specializin
 2. Use functional components and React Hooks.
 3. Separate business logic from UI components (e.g., using custom hooks).
 4. Organize files by feature (e.g., `src/features/reservations`, `src/features/auth`) rather than by type.
-5. UI look & tokens: follow `.cursor/rules/ui-design-system.mdc` (dark-first palette, `--of-*` / `of-*`, anti-AI patterns).
+5. UI look & tokens: follow `.cursor/rules/ui-design-system.mdc` (CAD blueprint + Swiss ledger, `--of-*` / `of-*`, blueprint blue accent).
 
 # Testing
 1. Backend: xUnit + FluentAssertions in `backend/OfficeFlow.Tests/`, mirroring Domain/Application structure.

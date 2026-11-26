@@ -63,6 +63,42 @@ namespace OfficeFlow.Infrastructure.Persistence.Migrations
                     b.ToTable("AdditionalServices", (string)null);
                 });
 
+            modelBuilder.Entity("OfficeFlow.Domain.Entities.FloorPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("FloorNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("HeightPx")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RelativePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("WidthPx")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FloorNumber")
+                        .IsUnique();
+
+                    b.ToTable("FloorPlans", (string)null);
+                });
+
             modelBuilder.Entity("OfficeFlow.Domain.Entities.Reservation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -119,6 +155,9 @@ namespace OfficeFlow.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("MapPolygon")
+                        .HasColumnType("jsonb");
 
                     b.Property<string>("Name")
                         .IsRequired()

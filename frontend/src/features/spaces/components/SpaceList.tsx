@@ -1,6 +1,7 @@
 import { PaginationBar } from '../../../components/ui/PaginationBar'
 import { useClientPagination } from '../../../hooks/useClientPagination'
 import {
+  formatSpaceRate,
   getSpaceTypeLabel,
   SpaceType,
   type Space,
@@ -12,19 +13,14 @@ interface SpaceListProps {
   onSelect: (space: Space) => void
 }
 
-function formatFloorShort(floor: number): string {
-  if (floor === 0) {
-    return 'Ground'
-  }
-
-  if (floor < 0) {
-    return `B${Math.abs(floor)}`
-  }
-
-  return `Floor ${floor}`
+function sectorCode(space: Space): string {
+  const zone = (space.zone ?? space.code.split('-')[0] ?? 'SECTOR').toUpperCase()
+  const area =
+    space.areaSquareMeters != null ? `${space.areaSquareMeters}m²` : '—'
+  return `[ ${zone} // ${area} ]`
 }
 
-function getRateParts(space: Space): { amount: string; unit: string } | null {
+function rateParts(space: Space): { amount: string; unit: string } | null {
   const currency = space.currency ?? 'PLN'
 
   if (space.type === SpaceType.Room && space.monthlySubscriptionRate != null) {
@@ -44,32 +40,6 @@ function getRateParts(space: Space): { amount: string; unit: string } | null {
   return null
 }
 
-function TypeBadge({ type }: { type: Space['type'] }) {
-  return (
-    <span className="inline-flex rounded-pill bg-[color:var(--of-fill)] px-2.5 py-1 text-[0.75rem] font-medium tracking-[0.01em] text-ink-600">
-      {getSpaceTypeLabel(type)}
-    </span>
-  )
-}
-
-function EmptyCell() {
-  return <span className="text-ink-400/40">–</span>
-}
-
-function thClass(align: 'left' | 'right' = 'left'): string {
-  return [
-    'px-4 py-2.5 text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-ink-400',
-    align === 'right' ? 'text-right' : 'text-left',
-  ].join(' ')
-}
-
-function tdClass(align: 'left' | 'right' = 'left'): string {
-  return [
-    'px-4 py-3 align-middle',
-    align === 'right' ? 'text-right' : 'text-left',
-  ].join(' ')
-}
-
 export function SpaceList({
   spaces,
   selectedSpaceId,
@@ -78,118 +48,89 @@ export function SpaceList({
   const pagination = useClientPagination(spaces)
 
   return (
-    <div className="space-y-3">
-      <div className="of-surface of-enter-delayed overflow-x-auto">
-        <table className="min-w-full text-[0.875rem]">
-          <thead>
-            <tr className="border-b border-[color:var(--of-separator)]">
-              <th className={thClass()}>Space</th>
-              <th className={thClass()}>Type</th>
-              <th className={thClass()}>Floor</th>
-              <th className={thClass('right')}>Price</th>
-              <th className={thClass('right')}>Area</th>
-              <th className={thClass('right')}>Capacity</th>
-              <th className={thClass()}>Spot</th>
-            </tr>
-          </thead>
-          <tbody>
-            {pagination.items.map((space) => {
-              const isSelected = selectedSpaceId === space.id
-              const rate = getRateParts(space)
-              const isRoom = space.type === SpaceType.Room
-              const isParking = space.type === SpaceType.ParkingSpace
+    <div className="space-y-4">
+      <div className="of-grid-frame grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
+        {pagination.items.map((space) => {
+          const isSelected = selectedSpaceId === space.id
+          const rate = rateParts(space)
+          const occupied = !space.isActive
 
-              return (
-                <tr
-                  key={space.id}
-                  className={[
-                    'of-row cursor-pointer border-b border-[color:var(--of-separator)] last:border-b-0',
-                    isSelected ? 'bg-brand-50/35' : '',
-                  ].join(' ')}
-                  onClick={() => onSelect(space)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault()
-                      onSelect(space)
-                    }
-                  }}
-                  tabIndex={0}
-                  aria-selected={isSelected}
-                >
-                  <td className={tdClass()}>
-                    <p className="font-semibold tracking-[-0.015em] text-ink-900">
-                      {space.name}
-                    </p>
-                    <p className="of-caption mt-0.5 font-normal tracking-[0.02em]">
-                      {space.code}
-                    </p>
-                  </td>
+          return (
+            <article
+              key={space.id}
+              className={[
+                'of-grid-cell flex flex-col',
+                occupied ? 'of-hatch' : '',
+                isSelected ? 'outline outline-2 outline-offset-[-2px] outline-brand-600' : '',
+              ].join(' ')}
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-[color:var(--of-separator)] px-4 py-3">
+                <p className="font-mono text-[0.625rem] uppercase tracking-[0.14em] text-brand-600">
+                  {sectorCode(space)}
+                </p>
+                {space.isActive ? (
+                  <span className="of-stamp shrink-0">■ AVAILABLE</span>
+                ) : (
+                  <span className="of-stamp-danger shrink-0">OCCUPIED</span>
+                )}
+              </div>
 
-                  <td className={tdClass()}>
-                    <TypeBadge type={space.type} />
-                  </td>
+              <div className="flex flex-1 flex-col px-4 py-4">
+                <p className="of-caption">{getSpaceTypeLabel(space.type)}</p>
+                <h2 className="mt-1 font-display text-xl font-semibold tracking-[-0.02em] text-ink-900">
+                  {space.name}
+                </h2>
+                <p className="mt-1 font-mono text-[0.75rem] text-ink-400">
+                  {space.code}
+                </p>
 
-                  <td className={`${tdClass()} text-ink-600`}>
-                    {formatFloorShort(space.floorNumber)}
-                  </td>
-
-                  <td className={tdClass('right')}>
+                <div className="of-grid-frame mt-4 grid grid-cols-2">
+                  <div className="of-grid-cell border-0 p-3">
+                    <p className="of-caption">Rate</p>
                     {rate ? (
-                      <div className="leading-tight">
-                        <p className="font-semibold tabular-nums tracking-[-0.01em] text-brand-700">
+                      <>
+                        <p className="of-ledger-num mt-1 font-mono text-sm font-semibold tabular-nums text-ink-900">
                           {rate.amount}
                         </p>
-                        <p className="of-caption mt-0.5 font-normal">
+                        <p className="of-caption mt-0.5 normal-case tracking-[0.04em]">
                           {rate.unit}
                         </p>
-                      </div>
-                    ) : (
-                      <EmptyCell />
-                    )}
-                  </td>
-
-                  <td
-                    className={`${tdClass('right')} tabular-nums text-ink-700`}
-                  >
-                    {isRoom && space.areaSquareMeters != null ? (
-                      <>
-                        {space.areaSquareMeters}
-                        <span className="of-caption ml-1 font-normal">m²</span>
                       </>
                     ) : (
-                      <EmptyCell />
+                      <p className="mt-1 text-ink-400">—</p>
                     )}
-                  </td>
+                  </div>
+                  <div className="of-grid-cell border-0 border-l border-[color:var(--of-separator)] p-3">
+                    <p className="of-caption">
+                      {space.type === SpaceType.Room ? 'Capacity' : 'Floor'}
+                    </p>
+                    <p className="of-ledger-num mt-1 font-mono text-sm font-semibold tabular-nums text-ink-900">
+                      {space.type === SpaceType.Room && space.capacity != null
+                        ? `${space.capacity}`
+                        : `F${space.floorNumber}`}
+                    </p>
+                    <p className="of-caption mt-0.5 normal-case tracking-[0.04em]">
+                      {space.type === SpaceType.Room && space.capacity != null
+                        ? 'seats'
+                        : formatSpaceRate(space).includes('hour')
+                          ? 'hourly'
+                          : 'level'}
+                    </p>
+                  </div>
+                </div>
 
-                  <td
-                    className={`${tdClass('right')} tabular-nums text-ink-700`}
-                  >
-                    {isRoom && space.capacity != null ? (
-                      <>
-                        {space.capacity}
-                        <span className="of-caption ml-1 font-normal">
-                          seats
-                        </span>
-                      </>
-                    ) : (
-                      <EmptyCell />
-                    )}
-                  </td>
-
-                  <td className={`${tdClass()} text-ink-700`}>
-                    {isParking && space.spotNumber ? (
-                      <span className="font-medium tracking-[-0.01em]">
-                        {space.spotNumber}
-                      </span>
-                    ) : (
-                      <EmptyCell />
-                    )}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+                <button
+                  type="button"
+                  onClick={() => onSelect(space)}
+                  className="of-btn-accent mt-4 w-full"
+                  disabled={!space.isActive}
+                >
+                  {isSelected ? 'Selected' : 'Reserve'}
+                </button>
+              </div>
+            </article>
+          )
+        })}
       </div>
 
       <PaginationBar

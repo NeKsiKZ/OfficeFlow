@@ -169,6 +169,7 @@ export function ServiceManager() {
   return (
     <section className="space-y-6">
       <PageHeader
+        index="[06]"
         title="Service management"
         description="Manage optional add-ons and assign them to desk, room, or parking reservations."
         action={
@@ -188,7 +189,7 @@ export function ServiceManager() {
       {isFormOpen ? (
         <form
           onSubmit={handleCreate}
-          className="of-material of-enter-delayed space-y-4 rounded-[20px] p-5"
+          className="of-enter-delayed space-y-4 border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)] p-5"
         >
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="block space-y-1.5 sm:col-span-1">
@@ -241,10 +242,10 @@ export function ServiceManager() {
                   <label
                     key={spaceType}
                     className={[
-                      'inline-flex cursor-pointer items-center gap-2 rounded-pill px-3.5 py-2 text-[0.875rem] font-medium',
+                      'inline-flex cursor-pointer items-center gap-2 border px-3.5 py-2 font-mono text-[0.6875rem] font-medium uppercase tracking-[0.12em]',
                       checked
-                        ? 'bg-brand-600 text-[color:var(--of-on-brand)]'
-                        : 'bg-[color:var(--of-fill)] text-ink-700',
+                        ? 'border-brand-600 bg-brand-600 text-[color:var(--of-on-brand)]'
+                        : 'border-[color:var(--of-separator)] bg-transparent text-ink-700',
                     ].join(' ')}
                   >
                     <input
@@ -308,13 +309,13 @@ export function ServiceManager() {
         <div className="space-y-3">
           <div className="of-surface of-enter-delayed overflow-x-auto">
             <table className="min-w-full divide-y divide-[color:var(--of-separator)] text-left text-[0.875rem]">
-              <thead className="bg-ink-50/80 text-ink-500">
+              <thead className="bg-[color:var(--of-bg)] text-ink-400">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Name</th>
-                  <th className="px-4 py-3 font-medium">Description</th>
-                  <th className="px-4 py-3 font-medium">Space types</th>
-                  <th className="px-4 py-3 font-medium">Price</th>
-                  <th className="px-4 py-3 font-medium text-right">Actions</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Name</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Description</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Space types</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Price</th>
+                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[color:var(--of-separator)]">
@@ -348,7 +349,7 @@ export function ServiceManager() {
                       <td className="px-4 py-3 text-ink-600">
                         {formatApplicableSpaceTypes(service)}
                       </td>
-                      <td className="px-4 py-3 font-semibold text-brand-700">
+                      <td className="px-4 py-3 font-mono font-semibold text-brand-600">
                         {formatServicePrice(service)}
                       </td>
                       <td className="px-4 py-3 text-right">

@@ -7,6 +7,7 @@ import { ThemeToggle } from '../../theme/ThemeToggle'
 export function Layout() {
   const navigate = useNavigate()
   const user = getAuthUser()
+  const nowLabel = new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z'
 
   function handleLogout() {
     clearToken()
@@ -14,46 +15,81 @@ export function Layout() {
   }
 
   return (
-    <div className="min-h-app">
+    <div className="min-h-app flex flex-col">
       <header className="of-toolbar">
-        <div className="relative mx-auto flex max-w-[96rem] items-center justify-between gap-6 px-2 sm:px-3 py-3.5">
-          <div className="min-w-0">
-            <p className="text-[1.125rem] font-semibold tracking-[-0.02em] text-ink-900">
-              OfficeFlow
-            </p>
-            <p className="of-caption truncate">
-              {user ? `${user.role} · ${user.email}` : 'Office space management'}
-            </p>
+        <div className="mx-auto flex max-w-[96rem] flex-col border-x border-[color:var(--of-separator)]">
+          <div className="flex flex-wrap items-stretch">
+            <div className="flex min-w-[12rem] items-center gap-3 border-b border-[color:var(--of-separator)] px-4 py-3 sm:border-b-0 sm:border-r">
+              <div className="min-w-0">
+                <p className="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-brand-600">
+                  DWG // OFFICEFLOW
+                </p>
+                <p className="font-display text-[1.125rem] font-semibold tracking-[-0.03em] text-ink-900">
+                  OfficeFlow
+                </p>
+              </div>
+            </div>
+
+            <nav
+              className="flex flex-1 flex-wrap items-stretch overflow-x-auto"
+              aria-label="Main navigation"
+            >
+              <NavItem to="/" end index="01">
+                Spaces
+              </NavItem>
+              <NavItem to="/reservations" index="02">
+                Reservations
+              </NavItem>
+              {user?.role === 'Tenant' ? (
+                <NavItem to="/my-reservations" index="03">
+                  My reservations
+                </NavItem>
+              ) : null}
+              {user?.role === 'Manager' ? (
+                <>
+                  <NavItem to="/manage-spaces" index="03">
+                    Manage spaces
+                  </NavItem>
+                  <NavItem to="/manage-floor-plan" index="04">
+                    Floor plan
+                  </NavItem>
+                  <NavItem to="/manage-services" index="05">
+                    Manage services
+                  </NavItem>
+                  <NavItem to="/dashboard" index="06">
+                    Ledger
+                  </NavItem>
+                </>
+              ) : null}
+            </nav>
+
+            <div className="ml-auto flex items-stretch border-l border-[color:var(--of-separator-soft)]">
+              <ThemeToggle />
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="of-btn-ghost border-l border-[color:var(--of-separator-soft)]"
+              >
+                Logout
+              </button>
+            </div>
           </div>
 
-          <nav
-            className="flex flex-wrap items-center justify-end gap-1"
-            aria-label="Main navigation"
-          >
-            <NavItem to="/" end>
-              Spaces
-            </NavItem>
-            <NavItem to="/reservations">Reservations</NavItem>
-            {user?.role === 'Tenant' ? (
-              <NavItem to="/my-reservations">My reservations</NavItem>
-            ) : null}
-            {user?.role === 'Manager' ? (
-              <>
-                <NavItem to="/manage-spaces">Manage spaces</NavItem>
-                <NavItem to="/manage-services">Manage services</NavItem>
-                <NavItem to="/dashboard">Dashboard</NavItem>
-              </>
-            ) : null}
-            <ThemeToggle />
-            <button type="button" onClick={handleLogout} className="of-btn-ghost">
-              Logout
-            </button>
-          </nav>
+          <div className="of-cad-statusbar justify-between border-t border-[color:var(--of-separator)]">
+            <span>
+              USER {user ? `${user.role.toUpperCase()} // ${user.email}` : 'GUEST'}
+            </span>
+            <span className="hidden sm:inline">SCALE 1:100</span>
+            <span className="tabular-nums">UTC {nowLabel}</span>
+            <span className="text-brand-600">SYS OK</span>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[96rem] px-2 py-8 sm:px-3 sm:py-10">
-        <Outlet />
+      <main className="mx-auto w-full max-w-[96rem] flex-1 border-x border-[color:var(--of-separator)] bg-[color:var(--of-bg)] px-0">
+        <div className="px-4 py-6 sm:px-5 sm:py-8">
+          <Outlet />
+        </div>
       </main>
     </div>
   )
@@ -62,10 +98,12 @@ export function Layout() {
 function NavItem({
   to,
   end,
+  index,
   children,
 }: {
   to: string
   end?: boolean
+  index: string
   children: ReactNode
 }) {
   return (
@@ -73,13 +111,10 @@ function NavItem({
       to={to}
       end={end}
       className={({ isActive }) =>
-        [
-          'of-nav-pill',
-          isActive ? 'bg-brand-600 shadow-sm' : '',
-          isActive ? 'text-[color:var(--of-on-brand)]' : '',
-        ].join(' ')
+        ['of-nav-tab', isActive ? 'of-nav-active' : ''].join(' ')
       }
     >
+      <span className="mr-2 text-ink-400">[{index}]</span>
       {children}
     </NavLink>
   )

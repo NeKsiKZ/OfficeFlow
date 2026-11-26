@@ -36,58 +36,59 @@ export function SpacesPage() {
   }
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-0">
       <PageHeader
-        title="Spaces"
+        index="[ PLAN / 01 ]"
+        title="Space catalog"
         description={
           view === 'map'
-            ? 'Switch floors (−2…2), filter spaces, then press a desk, room, or parking spot to reserve.'
-            : 'Browse available spaces as a list — price, area, and capacity — then select one to reserve.'
+            ? 'CAD floor plan (−2…2). Select a desk, room, or parking bay — details open in the right drawer.'
+            : 'Catalog sheets with sector code, rate, capacity, and availability stamps.'
         }
         action={
           <SpacesViewSwitcher value={view} onChange={handleViewChange} />
         }
       />
 
-      <div className="of-enter-delayed">
+      <div className="of-enter-delayed pt-6">
         <SpaceFilterBar filters={filters} onChange={setFilters} />
       </div>
 
-      {isLoading ? (
-        <LoadingBlock
-          label={
-            view === 'map' ? 'Loading office map...' : 'Loading spaces...'
-          }
-        />
-      ) : null}
+      <div className="pt-6">
+        {isLoading ? (
+          <LoadingBlock
+            label={
+              view === 'map' ? 'Loading office map...' : 'Loading spaces...'
+            }
+          />
+        ) : null}
 
-      {error ? (
-        <StatusBlock
-          tone="error"
-          title="Could not load spaces"
-          action={
-            <button type="button" onClick={refetch} className="of-btn-primary">
-              Try again
-            </button>
-          }
-        >
-          {error}
-        </StatusBlock>
-      ) : null}
+        {error ? (
+          <StatusBlock
+            tone="error"
+            title="Could not load spaces"
+            action={
+              <button type="button" onClick={refetch} className="of-btn-primary">
+                Try again
+              </button>
+            }
+          >
+            {error}
+          </StatusBlock>
+        ) : null}
 
-      {!isLoading && !error && view === 'map' && spaces.length === 0 ? (
-        <StatusBlock>No spaces match the selected filters.</StatusBlock>
-      ) : null}
+        {!isLoading && !error && view === 'map' && spaces.length === 0 ? (
+          <StatusBlock>No spaces match the selected filters.</StatusBlock>
+        ) : null}
 
-      {!isLoading && !error && view === 'list' && listSpaces.length === 0 ? (
-        <StatusBlock>
-          No available spaces match the selected filters.
-        </StatusBlock>
-      ) : null}
+        {!isLoading && !error && view === 'list' && listSpaces.length === 0 ? (
+          <StatusBlock>
+            No available spaces match the selected filters.
+          </StatusBlock>
+        ) : null}
 
-      {showWorkspace ? (
-        <div className="of-enter-delayed grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)] lg:items-start">
-          <div className="min-w-0">
+        {showWorkspace ? (
+          <div className="of-enter-delayed border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)] p-4 sm:p-5">
             {view === 'map' ? (
               <OfficeMap
                 spaces={spaces}
@@ -102,13 +103,13 @@ export function SpacesPage() {
               />
             )}
           </div>
+        ) : null}
+      </div>
 
-          <SpaceDetailsPanel
-            space={selectedSpace}
-            onClose={() => setSelectedSpace(null)}
-          />
-        </div>
-      ) : null}
+      <SpaceDetailsPanel
+        space={selectedSpace}
+        onClose={() => setSelectedSpace(null)}
+      />
     </section>
   )
 }
