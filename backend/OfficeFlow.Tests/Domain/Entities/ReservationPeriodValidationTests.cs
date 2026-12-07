@@ -3,6 +3,7 @@ using OfficeFlow.Domain.Entities;
 using OfficeFlow.Domain.Enums;
 using OfficeFlow.Domain.Exceptions;
 using OfficeFlow.Domain.ValueObjects;
+using OfficeFlow.Tests.Common;
 
 namespace OfficeFlow.Tests.Domain.Entities;
 
@@ -15,7 +16,7 @@ public sealed class ReservationPeriodValidationTests
     public void Desk_Accepts_OneToTwelveHourPeriod()
     {
         var tenant = CreateTenant();
-        var desk = new Desk("Desk A", "DESK-A", new Money(25m));
+        var desk = new Desk("Desk A", "DESK-A", new Money(25m), TestIds.LocationId);
         var start = Clock.AddHours(1);
         var period = new DateRange(start, start.AddHours(3));
 
@@ -28,7 +29,7 @@ public sealed class ReservationPeriodValidationTests
     public void Desk_Rejects_PeriodShorterThanOneHour()
     {
         var tenant = CreateTenant();
-        var desk = new Desk("Desk A", "DESK-A", new Money(25m));
+        var desk = new Desk("Desk A", "DESK-A", new Money(25m), TestIds.LocationId);
         var start = Clock.AddHours(1);
         var period = new DateRange(start, start.AddMinutes(30));
 
@@ -42,7 +43,7 @@ public sealed class ReservationPeriodValidationTests
     public void Desk_Rejects_PeriodLongerThanTwelveHours()
     {
         var tenant = CreateTenant();
-        var desk = new Desk("Desk A", "DESK-A", new Money(25m));
+        var desk = new Desk("Desk A", "DESK-A", new Money(25m), TestIds.LocationId);
         var start = Clock.AddHours(1);
         var period = new DateRange(start, start.AddHours(13));
 
@@ -56,7 +57,7 @@ public sealed class ReservationPeriodValidationTests
     public void Room_Accepts_ExactCalendarMonths_AndBillsMonthlyRate()
     {
         var tenant = CreateTenant();
-        var room = new Room("Room 1", "ROOM-1", new Money(2000m), 20m, 4);
+        var room = new Room("Room 1", "ROOM-1", new Money(2000m), 20m, 4, TestIds.LocationId);
         var start = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);
         var period = DateRange.ForCalendarMonths(start, 3);
 
@@ -70,7 +71,7 @@ public sealed class ReservationPeriodValidationTests
     public void Room_Rejects_NonWholeMonthPeriod()
     {
         var tenant = CreateTenant();
-        var room = new Room("Room 1", "ROOM-1", new Money(2000m), 20m, 4);
+        var room = new Room("Room 1", "ROOM-1", new Money(2000m), 20m, 4, TestIds.LocationId);
         var start = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);
         var period = new DateRange(start, start.AddDays(45));
 
@@ -84,7 +85,7 @@ public sealed class ReservationPeriodValidationTests
     public void Room_Rejects_PastStartDate()
     {
         var tenant = CreateTenant();
-        var room = new Room("Room 1", "ROOM-1", new Money(2000m), 20m, 4);
+        var room = new Room("Room 1", "ROOM-1", new Money(2000m), 20m, 4, TestIds.LocationId);
         var start = new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc);
         var period = DateRange.ForCalendarMonths(start, 1);
 
@@ -102,7 +103,8 @@ public sealed class ReservationPeriodValidationTests
             "Parking P1",
             "PARK-1",
             "P-01",
-            new Money(10m));
+            new Money(10m),
+            TestIds.LocationId);
         var media = new AdditionalService(
             "Pakiet mediów",
             new Money(35m),

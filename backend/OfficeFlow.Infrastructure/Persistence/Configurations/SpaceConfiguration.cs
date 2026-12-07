@@ -38,10 +38,20 @@ internal sealed class SpaceConfiguration : IEntityTypeConfiguration<Space>
         builder.Property(space => space.IsActive)
             .IsRequired();
 
+        builder.Property(space => space.LocationId)
+            .IsRequired();
+
+        builder.HasIndex(space => space.LocationId);
+
+        builder.HasOne<Location>()
+            .WithMany()
+            .HasForeignKey(space => space.LocationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.Property(space => space.FloorNumber)
             .IsRequired();
 
-        builder.HasIndex(space => space.FloorNumber);
+        builder.HasIndex(space => new { space.LocationId, space.FloorNumber });
 
         builder.Property(space => space.MapPolygon)
             .HasColumnType("jsonb")

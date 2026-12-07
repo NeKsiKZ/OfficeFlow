@@ -1,14 +1,33 @@
-/** Campus floors available in the map switcher. MVP focuses on 0 and 1. */
-export const CAMPUS_FLOORS = [-2, -1, 0, 1, 2] as const
+/** Absolute system bounds for floor numbers (matches backend Space limits). */
+export const SYSTEM_MIN_FLOOR = -10
+export const SYSTEM_MAX_FLOOR = 50
 
-export type CampusFloor = (typeof CAMPUS_FLOORS)[number]
+export const DEFAULT_MIN_FLOOR = 0
+export const DEFAULT_MAX_FLOOR = 2
+export const DEFAULT_CAMPUS_FLOOR = 1
 
-/** Floors with floor-plan editor support in MVP. */
-export const EDITABLE_CAMPUS_FLOORS = [0, 1] as const
+/** @deprecated Prefer buildFloorRange from the selected location. */
+export const CAMPUS_FLOORS = buildFloorRange(DEFAULT_MIN_FLOOR, DEFAULT_MAX_FLOOR)
 
-export type EditableCampusFloor = (typeof EDITABLE_CAMPUS_FLOORS)[number]
+export type CampusFloor = number
 
-export const DEFAULT_CAMPUS_FLOOR: CampusFloor = 1
+export function buildFloorRange(minFloor: number, maxFloor: number): number[] {
+  const from = Math.min(minFloor, maxFloor)
+  const to = Math.max(minFloor, maxFloor)
+  const floors: number[] = []
+  for (let floor = from; floor <= to; floor += 1) {
+    floors.push(floor)
+  }
+  return floors
+}
+
+export function clampFloor(
+  floor: number,
+  minFloor: number,
+  maxFloor: number,
+): number {
+  return Math.min(Math.max(floor, minFloor), maxFloor)
+}
 
 export function formatFloorLabel(floor: number): string {
   if (floor === 0) {
@@ -22,6 +41,10 @@ export function formatFloorLabel(floor: number): string {
   return `${floor} · Floor`
 }
 
-export function isCampusFloor(value: number): value is CampusFloor {
-  return (CAMPUS_FLOORS as readonly number[]).includes(value)
+export function isFloorInRange(
+  value: number,
+  minFloor: number,
+  maxFloor: number,
+): boolean {
+  return value >= minFloor && value <= maxFloor
 }

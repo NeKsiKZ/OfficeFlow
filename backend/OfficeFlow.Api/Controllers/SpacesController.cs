@@ -27,13 +27,26 @@ public sealed class SpacesController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<SpaceDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<SpaceDto>>> GetAll(
+        [FromQuery] Guid? locationId,
         [FromQuery] SpaceType? type,
         [FromQuery] decimal? minPrice,
         [FromQuery] decimal? maxPrice,
+        [FromQuery] decimal? minArea,
+        [FromQuery] decimal? maxArea,
+        [FromQuery] int? minCapacity,
+        [FromQuery] int? maxCapacity,
         CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(
-            new GetSpacesQuery(type, minPrice, maxPrice),
+            new GetSpacesQuery(
+                locationId,
+                type,
+                minPrice,
+                maxPrice,
+                minArea,
+                maxArea,
+                minCapacity,
+                maxCapacity),
             cancellationToken);
 
         return Ok(result);
@@ -59,6 +72,7 @@ public sealed class SpacesController : ControllerBase
         CancellationToken cancellationToken)
     {
         var command = new CreateSpaceCommand(
+            request.LocationId,
             request.Name,
             request.Code,
             request.Type,
@@ -120,6 +134,7 @@ public sealed class SpacesController : ControllerBase
 }
 
 public sealed record CreateSpaceRequest(
+    Guid LocationId,
     string Name,
     string Code,
     SpaceType Type,

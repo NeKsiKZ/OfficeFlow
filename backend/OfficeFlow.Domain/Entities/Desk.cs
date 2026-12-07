@@ -26,11 +26,12 @@ public sealed class Desk : Space
         string name,
         string code,
         Money hourlyRate,
+        Guid locationId,
         string? floor = null,
         string? zone = null,
         string? description = null,
         int floorNumber = 1)
-        : this(Guid.NewGuid(), name, code, hourlyRate, floor, zone, description, floorNumber)
+        : this(Guid.NewGuid(), name, code, hourlyRate, locationId, floor, zone, description, floorNumber)
     {
     }
 
@@ -39,11 +40,12 @@ public sealed class Desk : Space
         string name,
         string code,
         Money hourlyRate,
+        Guid locationId,
         string? floor = null,
         string? zone = null,
         string? description = null,
         int floorNumber = 1)
-        : base(id, name, code, description, floorNumber)
+        : base(id, name, code, locationId, description, floorNumber)
     {
         SetHourlyRate(hourlyRate);
         Floor = NormalizeOptional(floor) ?? floorNumber.ToString();

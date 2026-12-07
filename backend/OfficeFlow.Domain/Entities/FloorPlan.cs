@@ -4,7 +4,7 @@ using OfficeFlow.Domain.Exceptions;
 namespace OfficeFlow.Domain.Entities;
 
 /// <summary>
-/// Raster floor plan image for a single campus floor.
+/// Raster floor plan image for a single floor within a location.
 /// </summary>
 public sealed class FloorPlan : Entity
 {
@@ -12,6 +12,7 @@ public sealed class FloorPlan : Entity
     public const int MaxFloorNumber = Space.MaxFloorNumber;
     public const int MaxImageDimensionPx = 10_000;
 
+    public Guid LocationId { get; private set; }
     public int FloorNumber { get; private set; }
     public string RelativePath { get; private set; } = null!;
     public string ContentType { get; private set; } = null!;
@@ -24,6 +25,7 @@ public sealed class FloorPlan : Entity
     }
 
     public FloorPlan(
+        Guid locationId,
         int floorNumber,
         string relativePath,
         string contentType,
@@ -32,8 +34,19 @@ public sealed class FloorPlan : Entity
         DateTime updatedAtUtc)
         : base(Guid.NewGuid())
     {
+        AssignToLocation(locationId);
         SetFloorNumber(floorNumber);
         ReplaceImage(relativePath, contentType, widthPx, heightPx, updatedAtUtc);
+    }
+
+    public void AssignToLocation(Guid locationId)
+    {
+        if (locationId == Guid.Empty)
+        {
+            throw new DomainException("Location is required.");
+        }
+
+        LocationId = locationId;
     }
 
     public void ReplaceImage(

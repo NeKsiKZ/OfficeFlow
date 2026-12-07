@@ -4,11 +4,13 @@ namespace OfficeFlow.Application.Common.Interfaces;
 
 public interface IFloorPlanRepository
 {
-    Task<FloorPlan?> GetByFloorNumberAsync(
+    Task<FloorPlan?> GetByLocationAndFloorAsync(
+        Guid locationId,
         int floorNumber,
         CancellationToken cancellationToken = default);
 
-    Task<FloorPlan?> GetTrackedByFloorNumberAsync(
+    Task<FloorPlan?> GetTrackedByLocationAndFloorAsync(
+        Guid locationId,
         int floorNumber,
         CancellationToken cancellationToken = default);
 

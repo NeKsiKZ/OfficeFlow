@@ -8,6 +8,7 @@ public sealed class CreateSpaceCommandValidator : AbstractValidator<CreateSpaceC
 {
     public CreateSpaceCommandValidator()
     {
+        RuleFor(command => command.LocationId).NotEmpty();
         RuleFor(command => command.Name).NotEmpty().MaximumLength(200);
         RuleFor(command => command.Code).NotEmpty().MaximumLength(50);
         RuleFor(command => command.Type).IsInEnum();

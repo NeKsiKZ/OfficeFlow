@@ -2,12 +2,18 @@ import axiosClient from '../../api/axiosClient'
 import type { Space, SpaceType } from './types'
 
 export interface SpaceFilters {
+  locationId?: string
   type?: SpaceType
   minPrice?: number
   maxPrice?: number
+  minArea?: number
+  maxArea?: number
+  minCapacity?: number
+  maxCapacity?: number
 }
 
 export interface CreateSpacePayload {
+  locationId: string
   name: string
   code: string
   type: SpaceType
@@ -30,9 +36,14 @@ export interface CreateSpaceResult {
 export async function fetchSpaces(filters: SpaceFilters = {}): Promise<Space[]> {
   const response = await axiosClient.get<Space[]>('/spaces', {
     params: {
+      locationId: filters.locationId,
       type: filters.type,
       minPrice: filters.minPrice,
       maxPrice: filters.maxPrice,
+      minArea: filters.minArea,
+      maxArea: filters.maxArea,
+      minCapacity: filters.minCapacity,
+      maxCapacity: filters.maxCapacity,
     },
   })
 

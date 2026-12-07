@@ -2,6 +2,7 @@ using MediatR;
 using OfficeFlow.Application.Common.Exceptions;
 using OfficeFlow.Application.Common.Interfaces;
 using OfficeFlow.Domain.Entities;
+using OfficeFlow.Domain.Exceptions;
 using OfficeFlow.Domain.ValueObjects;
 
 namespace OfficeFlow.Application.Reservations.Commands.CreateReservation;
@@ -13,6 +14,7 @@ public sealed class CreateReservationCommandHandler
     private readonly ITenantRepository _tenantRepository;
     private readonly IReservationRepository _reservationRepository;
     private readonly IAdditionalServiceRepository _serviceRepository;
+    private readonly ILocationRepository _locationRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public CreateReservationCommandHandler(
@@ -20,12 +22,14 @@ public sealed class CreateReservationCommandHandler
         ITenantRepository tenantRepository,
         IReservationRepository reservationRepository,
         IAdditionalServiceRepository serviceRepository,
+        ILocationRepository locationRepository,
         IUnitOfWork unitOfWork)
     {
         _spaceRepository = spaceRepository;
         _tenantRepository = tenantRepository;
         _reservationRepository = reservationRepository;
         _serviceRepository = serviceRepository;
+        _locationRepository = locationRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -53,8 +57,25 @@ public sealed class CreateReservationCommandHandler
 
         var period = new DateRange(request.StartTime, request.EndTime);
 
-        // Space cost + selected add-on services (parking, media, storage, …).
+        var overlapping = await _reservationRepository.GetActiveOverlappingForSpacesAsync(
+            [space.Id],
+            period.StartUtc,
+            period.EndUtc,
+            cancellationToken);
+
+        if (overlapping.Count > 0)
+        {
+            throw new DomainException(
+                "This space is not available for the selected period.");
+        }
+
         var reservation = new Reservation(tenant, space, period, services);
+
+        var location = await _locationRepository.GetByIdAsync(space.LocationId, cancellationToken);
+        if (location?.AutoConfirmReservations == true)
+        {
+            reservation.Confirm();
+        }
 
         await _reservationRepository.AddAsync(reservation, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

@@ -12,11 +12,19 @@ internal sealed class FloorPlanConfiguration : IEntityTypeConfiguration<FloorPla
 
         builder.HasKey(plan => plan.Id);
 
+        builder.Property(plan => plan.LocationId)
+            .IsRequired();
+
         builder.Property(plan => plan.FloorNumber)
             .IsRequired();
 
-        builder.HasIndex(plan => plan.FloorNumber)
+        builder.HasIndex(plan => new { plan.LocationId, plan.FloorNumber })
             .IsUnique();
+
+        builder.HasOne<Location>()
+            .WithMany()
+            .HasForeignKey(plan => plan.LocationId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(plan => plan.RelativePath)
             .HasMaxLength(500)

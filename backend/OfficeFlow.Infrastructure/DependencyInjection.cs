@@ -28,12 +28,14 @@ public static class DependencyInjection
         services.AddDbContext<ApplicationDbContext>(options =>
             options.UseNpgsql(connectionString));
 
+        services.AddScoped<ILocationRepository, LocationRepository>();
         services.AddScoped<ISpaceRepository, SpaceRepository>();
         services.AddScoped<IReservationRepository, ReservationRepository>();
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<IAdditionalServiceRepository, AdditionalServiceRepository>();
         services.AddScoped<IFloorPlanRepository, FloorPlanRepository>();
         services.AddScoped<IFloorPlanFileStorage, FloorPlanFileStorage>();
+        services.AddScoped<ILocationImageFileStorage, LocationImageFileStorage>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddHostedService<ReservationCompletionService>();

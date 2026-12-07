@@ -3,6 +3,7 @@ using OfficeFlow.Application.Reports;
 using OfficeFlow.Domain.Entities;
 using OfficeFlow.Domain.Enums;
 using OfficeFlow.Domain.ValueObjects;
+using OfficeFlow.Tests.Common;
 
 namespace OfficeFlow.Tests.Application.Reports;
 
@@ -13,9 +14,9 @@ public sealed class ManagerStatsCalculatorTests
     {
         var now = new DateTime(2026, 10, 17, 12, 0, 0, DateTimeKind.Utc);
 
-        var deskA = new Desk("Desk A", "D-A", new Money(50m));
-        var deskB = new Desk("Desk B", "D-B", new Money(40m));
-        var room = new Room("Room 1", "R-1", new Money(3000m), areaSquareMeters: 20m, capacity: 4);
+        var deskA = new Desk("Desk A", "D-A", new Money(50m), TestIds.LocationId);
+        var deskB = new Desk("Desk B", "D-B", new Money(40m), TestIds.LocationId);
+        var room = new Room("Room 1", "R-1", new Money(3000m), 20m, 4, TestIds.LocationId);
 
         var tenant = new Tenant("Jan", "Kowalski", "jan@officeflow.local");
 
@@ -90,7 +91,7 @@ public sealed class ManagerStatsCalculatorTests
         var periodStart = new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc);
         var periodEnd = new DateTime(2026, 10, 31, 23, 59, 59, DateTimeKind.Utc);
 
-        var desk = new Desk("Desk A", "D-A", new Money(50m));
+        var desk = new Desk("Desk A", "D-A", new Money(50m), TestIds.LocationId);
         var tenant = new Tenant("Jan", "Kowalski", "jan@officeflow.local");
 
         var pendingNextMonth = new Reservation(

@@ -9,10 +9,14 @@ public sealed class GetSpacesQueryHandler
     : IRequestHandler<GetSpacesQuery, IReadOnlyList<SpaceDto>>
 {
     private readonly ISpaceRepository _spaceRepository;
+    private readonly ILocationRepository _locationRepository;
 
-    public GetSpacesQueryHandler(ISpaceRepository spaceRepository)
+    public GetSpacesQueryHandler(
+        ISpaceRepository spaceRepository,
+        ILocationRepository locationRepository)
     {
         _spaceRepository = spaceRepository;
+        _locationRepository = locationRepository;
     }
 
     public async Task<IReadOnlyList<SpaceDto>> Handle(
@@ -20,11 +24,25 @@ public sealed class GetSpacesQueryHandler
         CancellationToken cancellationToken)
     {
         var spaces = await _spaceRepository.GetAllAsync(
+            request.LocationId,
             request.Type,
             request.MinPrice,
             request.MaxPrice,
+            request.MinAreaSquareMeters,
+            request.MaxAreaSquareMeters,
+            request.MinCapacity,
+            request.MaxCapacity,
             cancellationToken);
 
-        return spaces.Select(space => space.ToDto()).ToList();
+        var locations = await _locationRepository.GetAllAsync(cancellationToken: cancellationToken);
+        var locationLookup = locations.ToDictionary(location => location.Id);
+
+        return spaces
+            .Select(space =>
+            {
+                locationLookup.TryGetValue(space.LocationId, out var location);
+                return space.ToDto(location?.Name, location?.Code);
+            })
+            .ToList();
     }
 }

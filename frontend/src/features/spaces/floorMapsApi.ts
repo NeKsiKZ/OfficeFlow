@@ -16,21 +16,26 @@ export function resolveFloorPlanImageUrl(imageUrl: string): string {
 }
 
 export async function fetchFloorMap(
+  locationId: string,
   floorNumber: number,
   fromUtc?: string | null,
   toUtc?: string | null,
 ): Promise<FloorMap> {
-  const response = await axiosClient.get<FloorMap>(`/floor-maps/${floorNumber}`, {
-    params: {
-      fromUtc: fromUtc || undefined,
-      toUtc: toUtc || undefined,
+  const response = await axiosClient.get<FloorMap>(
+    `/locations/${locationId}/floor-maps/${floorNumber}`,
+    {
+      params: {
+        fromUtc: fromUtc || undefined,
+        toUtc: toUtc || undefined,
+      },
     },
-  })
+  )
 
   return response.data
 }
 
 export async function uploadFloorPlan(
+  locationId: string,
   floorNumber: number,
   file: File,
   widthPx: number,
@@ -42,7 +47,7 @@ export async function uploadFloorPlan(
   form.append('heightPx', String(heightPx))
 
   const response = await axiosClient.post<FloorPlanInfo>(
-    `/floor-plans/${floorNumber}`,
+    `/locations/${locationId}/floor-plans/${floorNumber}`,
     form,
     {
       headers: { 'Content-Type': 'multipart/form-data' },

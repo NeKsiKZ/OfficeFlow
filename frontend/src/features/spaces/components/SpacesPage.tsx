@@ -1,6 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
+import { fetchLocationById } from '../../locations/locationsApi'
+import type { Location } from '../../locations/types'
 import { useSpaces } from '../hooks/useSpaces'
 import type { SpaceFilters } from '../spacesApi'
 import type { Space } from '../types'
@@ -14,10 +17,67 @@ import {
 } from './SpacesViewSwitcher'
 
 export function SpacesPage() {
+  const { locationId = '' } = useParams<{ locationId: string }>()
+  const routeLocation = useLocation()
+  const selectedSpaceIdFromNav = (
+    routeLocation.state as { selectedSpaceId?: string } | null
+  )?.selectedSpaceId
+
+  const [location, setLocation] = useState<Location | null>(null)
+  const [locationError, setLocationError] = useState<string | null>(null)
   const [view, setView] = useState<SpacesViewMode>('map')
-  const [filters, setFilters] = useState<SpaceFilters>({})
+  const [filters, setFilters] = useState<SpaceFilters>({ locationId })
   const [selectedSpace, setSelectedSpace] = useState<Space | null>(null)
-  const { spaces, isLoading, error, refetch } = useSpaces(filters)
+
+  useEffect(() => {
+    setFilters({ locationId })
+    setSelectedSpace(null)
+  }, [locationId])
+
+  useEffect(() => {
+    let active = true
+
+    async function loadLocation() {
+      setLocationError(null)
+      try {
+        const data = await fetchLocationById(locationId)
+        if (active) {
+          setLocation(data)
+        }
+      } catch {
+        if (active) {
+          setLocation(null)
+          setLocationError('Could not load this location.')
+        }
+      }
+    }
+
+    if (locationId) {
+      void loadLocation()
+    }
+
+    return () => {
+      active = false
+    }
+  }, [locationId])
+
+  const scopedFilters = useMemo(
+    () => ({ ...filters, locationId }),
+    [filters, locationId],
+  )
+
+  const { spaces, isLoading, error, refetch } = useSpaces(scopedFilters)
+
+  useEffect(() => {
+    if (!selectedSpaceIdFromNav || spaces.length === 0) {
+      return
+    }
+
+    const match = spaces.find((space) => space.id === selectedSpaceIdFromNav)
+    if (match) {
+      setSelectedSpace(match)
+    }
+  }, [selectedSpaceIdFromNav, spaces])
 
   const listSpaces = useMemo(
     () => spaces.filter((space) => space.isActive),
@@ -35,23 +95,49 @@ export function SpacesPage() {
     setSelectedSpace(null)
   }
 
+  if (!locationId) {
+    return (
+      <StatusBlock tone="error" title="Missing location">
+        Choose a building from the locations list.
+      </StatusBlock>
+    )
+  }
+
   return (
     <section className="space-y-0">
       <PageHeader
         index="[ PLAN / 01 ]"
-        title="Space catalog"
+        title={location?.name ?? 'Space catalog'}
         description={
-          view === 'map'
-            ? 'CAD floor plan (−2…2). Select a desk, room, or parking bay — details open in the right drawer.'
-            : 'Catalog sheets with sector code, rate, capacity, and availability stamps.'
+          location
+            ? `${location.code}${location.address ? ` · ${location.address}` : ''} · floors ${location.minFloorNumber}…${location.maxFloorNumber}${location.autoConfirmReservations ? ' · auto-confirm ON' : ''}`
+            : view === 'map'
+              ? 'CAD floor plan. Select a desk, room, or parking bay — details open in the right drawer.'
+              : 'Catalog sheets with sector code, rate, capacity, and availability stamps.'
         }
         action={
-          <SpacesViewSwitcher value={view} onChange={handleViewChange} />
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/" className="of-btn-ghost">
+              ← Locations
+            </Link>
+            <SpacesViewSwitcher value={view} onChange={handleViewChange} />
+          </div>
         }
       />
 
+      {locationError ? (
+        <div className="pt-6">
+          <StatusBlock tone="error" title="Location unavailable">
+            {locationError}
+          </StatusBlock>
+        </div>
+      ) : null}
+
       <div className="of-enter-delayed pt-6">
-        <SpaceFilterBar filters={filters} onChange={setFilters} />
+        <SpaceFilterBar
+          filters={scopedFilters}
+          onChange={(next) => setFilters({ ...next, locationId })}
+        />
       </div>
 
       <div className="pt-6">
@@ -91,6 +177,9 @@ export function SpacesPage() {
           <div className="of-enter-delayed border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)] p-4 sm:p-5">
             {view === 'map' ? (
               <OfficeMap
+                locationId={locationId}
+                minFloorNumber={location?.minFloorNumber}
+                maxFloorNumber={location?.maxFloorNumber}
                 spaces={spaces}
                 selectedSpace={selectedSpace}
                 onSelect={setSelectedSpace}

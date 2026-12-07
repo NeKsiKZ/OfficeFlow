@@ -4,6 +4,7 @@ using OfficeFlow.Application.Common.Interfaces;
 using OfficeFlow.Application.Spaces.Commands.UpdateSpace;
 using OfficeFlow.Domain.Entities;
 using OfficeFlow.Domain.ValueObjects;
+using OfficeFlow.Tests.Common;
 
 namespace OfficeFlow.Tests.Application.Spaces.Commands;
 
@@ -15,7 +16,7 @@ public sealed class UpdateSpaceCommandHandlerTests
     [Fact]
     public async Task Handle_Desk_UpdatesNameAndRate()
     {
-        var desk = new Desk("Desk A", "D-A", new Money(50m), floorNumber: 1);
+        var desk = new Desk("Desk A", "D-A", new Money(50m), TestIds.LocationId, floorNumber: 1);
         _spaces
             .Setup(repo => repo.GetTrackedByIdAsync(desk.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(desk);
@@ -38,7 +39,7 @@ public sealed class UpdateSpaceCommandHandlerTests
     [Fact]
     public async Task Handle_Room_UpdatesDetails()
     {
-        var room = new Room("Room 1", "R-1", new Money(3000m), 20m, 4, floorNumber: 1);
+        var room = new Room("Room 1", "R-1", new Money(3000m), 20m, 4, TestIds.LocationId, floorNumber: 1);
         _spaces
             .Setup(repo => repo.GetTrackedByIdAsync(room.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(room);

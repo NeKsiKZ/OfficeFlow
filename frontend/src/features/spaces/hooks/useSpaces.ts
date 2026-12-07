@@ -61,7 +61,17 @@ export function useSpaces(filters: SpaceFilters = {}): UseSpacesResult {
     return () => {
       isActive = false
     }
-  }, [filters.type, filters.minPrice, filters.maxPrice, reloadToken])
+  }, [
+    filters.locationId,
+    filters.type,
+    filters.minPrice,
+    filters.maxPrice,
+    filters.minArea,
+    filters.maxArea,
+    filters.minCapacity,
+    filters.maxCapacity,
+    reloadToken,
+  ])
 
   return {
     spaces,

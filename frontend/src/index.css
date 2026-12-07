@@ -8,6 +8,7 @@
     --of-bg: #f2f0ea;
     --of-bg-elevated: #faf9f6;
     --of-bg-solid: #faf9f6;
+    --of-bg-cell-hover: #f0eee6;
     --of-bg-material-thick: #faf9f6;
     --of-bg-sheet: #faf9f6;
     --of-bg-field: #faf9f6;
@@ -79,17 +80,18 @@
     --of-bg: #141517;
     --of-bg-elevated: #1a1b1e;
     --of-bg-solid: #1a1b1e;
+    --of-bg-cell-hover: #222327;
     --of-bg-material-thick: #1a1b1e;
     --of-bg-sheet: #1a1b1e;
     --of-bg-field: #0e0f11;
     --of-bg-field-hover: #0e0f11;
     --of-bg-field-focus: #0e0f11;
     --of-bg-row-hover: rgba(250, 249, 246, 0.05);
-    --of-bg-grid: #faf9f6;
+    --of-bg-grid: #2a2b2e;
     --of-ink: #faf9f6;
     --of-ink-secondary: #a1a1aa;
-    --of-separator: #faf9f6;
-    --of-separator-soft: rgba(250, 249, 246, 0.16);
+    --of-separator: #3a3b40;
+    --of-separator-soft: rgba(250, 249, 246, 0.12);
     --of-fill: rgba(250, 249, 246, 0.06);
     --of-fill-strong: rgba(250, 249, 246, 0.12);
     --of-brand: #0044ff;
@@ -260,6 +262,12 @@
   .of-grid-cell {
     background: var(--of-bg-solid);
     border: none;
+  }
+
+  a.of-grid-cell:hover,
+  button.of-grid-cell:hover,
+  .of-grid-cell-interactive:hover {
+    background: var(--of-bg-cell-hover);
   }
 
   .of-toolbar {

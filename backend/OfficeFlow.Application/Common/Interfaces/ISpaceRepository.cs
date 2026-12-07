@@ -10,12 +10,18 @@ public interface ISpaceRepository
     Task<Space?> GetTrackedByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Space>> GetAllAsync(
+        Guid? locationId = null,
         SpaceType? type = null,
         decimal? minPrice = null,
         decimal? maxPrice = null,
+        decimal? minAreaSquareMeters = null,
+        decimal? maxAreaSquareMeters = null,
+        int? minCapacity = null,
+        int? maxCapacity = null,
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<Space>> GetByFloorNumberAsync(
+    Task<IReadOnlyList<Space>> GetByLocationAndFloorAsync(
+        Guid locationId,
         int floorNumber,
         CancellationToken cancellationToken = default);
 

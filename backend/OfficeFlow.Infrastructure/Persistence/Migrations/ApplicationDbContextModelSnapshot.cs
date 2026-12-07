@@ -80,6 +80,9 @@ namespace OfficeFlow.Infrastructure.Persistence.Migrations
                     b.Property<int>("HeightPx")
                         .HasColumnType("integer");
 
+                    b.Property<Guid>("LocationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("RelativePath")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -93,10 +96,61 @@ namespace OfficeFlow.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("FloorNumber")
+                    b.HasIndex("LocationId", "FloorNumber")
                         .IsUnique();
 
                     b.ToTable("FloorPlans", (string)null);
+                });
+
+            modelBuilder.Entity("OfficeFlow.Domain.Entities.Location", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("AutoConfirmReservations")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ImageRelativePath")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MaxFloorNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MinFloorNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Locations", (string)null);
                 });
 
             modelBuilder.Entity("OfficeFlow.Domain.Entities.Reservation", b =>
@@ -156,6 +210,9 @@ namespace OfficeFlow.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid>("LocationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("MapPolygon")
                         .HasColumnType("jsonb");
 
@@ -172,7 +229,9 @@ namespace OfficeFlow.Infrastructure.Persistence.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
-                    b.HasIndex("FloorNumber");
+                    b.HasIndex("LocationId");
+
+                    b.HasIndex("LocationId", "FloorNumber");
 
                     b.ToTable("Spaces", (string)null);
 
@@ -314,6 +373,15 @@ namespace OfficeFlow.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("OfficeFlow.Domain.Entities.FloorPlan", b =>
+                {
+                    b.HasOne("OfficeFlow.Domain.Entities.Location", null)
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("OfficeFlow.Domain.Entities.Reservation", b =>
                 {
                     b.HasOne("OfficeFlow.Domain.Entities.Space", null)
@@ -377,6 +445,15 @@ namespace OfficeFlow.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("TotalCost")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OfficeFlow.Domain.Entities.Space", b =>
+                {
+                    b.HasOne("OfficeFlow.Domain.Entities.Location", null)
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

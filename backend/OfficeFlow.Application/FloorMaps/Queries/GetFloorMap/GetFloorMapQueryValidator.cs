@@ -7,6 +7,8 @@ public sealed class GetFloorMapQueryValidator : AbstractValidator<GetFloorMapQue
 {
     public GetFloorMapQueryValidator()
     {
+        RuleFor(query => query.LocationId).NotEmpty();
+
         RuleFor(query => query.FloorNumber)
             .InclusiveBetween(Space.MinFloorNumber, Space.MaxFloorNumber);
 

@@ -5,7 +5,10 @@ namespace OfficeFlow.Application.Spaces.Mappings;
 
 public static class SpaceMappings
 {
-    public static SpaceDto ToDto(this Space space) =>
+    public static SpaceDto ToDto(
+        this Space space,
+        string? locationName = null,
+        string? locationCode = null) =>
         space switch
         {
             Desk desk => new SpaceDto(
@@ -24,7 +27,10 @@ public static class SpaceMappings
                 desk.Floor,
                 desk.Zone,
                 null,
-                desk.FloorNumber),
+                desk.FloorNumber,
+                desk.LocationId,
+                locationName,
+                locationCode),
 
             Room room => new SpaceDto(
                 room.Id,
@@ -42,7 +48,10 @@ public static class SpaceMappings
                 null,
                 null,
                 null,
-                room.FloorNumber),
+                room.FloorNumber,
+                room.LocationId,
+                locationName,
+                locationCode),
 
             ParkingSpace parking => new SpaceDto(
                 parking.Id,
@@ -60,7 +69,10 @@ public static class SpaceMappings
                 null,
                 null,
                 parking.Level,
-                parking.FloorNumber),
+                parking.FloorNumber,
+                parking.LocationId,
+                locationName,
+                locationCode),
 
             _ => throw new InvalidOperationException($"Unsupported space type '{space.GetType().Name}'.")
         };

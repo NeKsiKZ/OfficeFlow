@@ -10,10 +10,14 @@ namespace OfficeFlow.Application.Spaces.Queries.GetSpaceById;
 public sealed class GetSpaceByIdQueryHandler : IRequestHandler<GetSpaceByIdQuery, SpaceDto>
 {
     private readonly ISpaceRepository _spaceRepository;
+    private readonly ILocationRepository _locationRepository;
 
-    public GetSpaceByIdQueryHandler(ISpaceRepository spaceRepository)
+    public GetSpaceByIdQueryHandler(
+        ISpaceRepository spaceRepository,
+        ILocationRepository locationRepository)
     {
         _spaceRepository = spaceRepository;
+        _locationRepository = locationRepository;
     }
 
     public async Task<SpaceDto> Handle(
@@ -23,6 +27,7 @@ public sealed class GetSpaceByIdQueryHandler : IRequestHandler<GetSpaceByIdQuery
         var space = await _spaceRepository.GetByIdAsync(request.Id, cancellationToken)
             ?? throw new NotFoundException(nameof(Space), request.Id);
 
-        return space.ToDto();
+        var location = await _locationRepository.GetByIdAsync(space.LocationId, cancellationToken);
+        return space.ToDto(location?.Name, location?.Code);
     }
 }

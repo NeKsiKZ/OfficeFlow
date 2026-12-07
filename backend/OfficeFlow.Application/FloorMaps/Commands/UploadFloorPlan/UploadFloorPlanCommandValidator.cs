@@ -23,6 +23,8 @@ public sealed class UploadFloorPlanCommandValidator : AbstractValidator<UploadFl
 
     public UploadFloorPlanCommandValidator()
     {
+        RuleFor(command => command.LocationId).NotEmpty();
+
         RuleFor(command => command.FloorNumber)
             .InclusiveBetween(FloorPlan.MinFloorNumber, FloorPlan.MaxFloorNumber);
 

@@ -23,8 +23,9 @@ Prefer tokens (`--of-*`, `of-*`) over one-off styles.
 | Canvas | `#F2F0EA` | `#141517` | Drafting paper / board |
 | Cell / surface | `#FAF9F6` | `#1A1B1E` | Parchment modules |
 | Ink | `#121212` | `#FAF9F6` | Text, primary CTA fill |
-| Grid gutter | `#18181B` | `#FAF9F6` | `of-grid-frame` 1px gaps |
-| Helper line | 15–20% ink | 16% parchment | `--of-separator-soft` |
+| Grid gutter | `#18181B` | `#2A2B2E` | `of-grid-frame` 1px gaps |
+| Helper line | 15–20% ink | 12% parchment | `--of-separator-soft` |
+| Separator | `#18181B` | `#3A3B40` | borders / construction lines (no bright white in dark) |
 | Accent | `#0044FF` | `#0044FF` | Reserve CTAs, active index, key KPI |
 | Danger | `#E63900` | `#E63900` | Cancel / errors only |
 

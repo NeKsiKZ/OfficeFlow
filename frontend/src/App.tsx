@@ -3,6 +3,8 @@ import { Layout } from './components/layout/Layout'
 import { DashboardPage } from './features/auth/components/DashboardPage'
 import { LoginPage } from './features/auth/components/LoginPage'
 import { ProtectedRoute } from './features/auth/components/ProtectedRoute'
+import { LocationManager } from './features/locations/components/LocationManager'
+import { LocationsPage } from './features/locations/components/LocationsPage'
 import { MyReservations } from './features/reservations/components/MyReservations'
 import { ReservationsPage } from './features/reservations/components/ReservationsPage'
 import { ServiceManager } from './features/services/components/ServiceManager'
@@ -18,7 +20,8 @@ function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
-            <Route index element={<SpacesPage />} />
+            <Route index element={<LocationsPage />} />
+            <Route path="locations/:locationId" element={<SpacesPage />} />
             <Route path="reservations" element={<ReservationsPage />} />
 
             <Route element={<ProtectedRoute roles="Tenant" />}>
@@ -27,6 +30,7 @@ function App() {
 
             <Route element={<ProtectedRoute roles="Manager" />}>
               <Route path="dashboard" element={<DashboardPage />} />
+              <Route path="manage-locations" element={<LocationManager />} />
               <Route path="manage-spaces" element={<SpaceManager />} />
               <Route path="manage-floor-plan" element={<FloorPlanEditorPage />} />
               <Route path="manage-services" element={<ServiceManager />} />

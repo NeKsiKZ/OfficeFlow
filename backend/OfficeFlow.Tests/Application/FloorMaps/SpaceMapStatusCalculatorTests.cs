@@ -3,6 +3,7 @@ using OfficeFlow.Application.FloorMaps;
 using OfficeFlow.Domain.Entities;
 using OfficeFlow.Domain.Enums;
 using OfficeFlow.Domain.ValueObjects;
+using OfficeFlow.Tests.Common;
 
 namespace OfficeFlow.Tests.Application.FloorMaps;
 
@@ -13,7 +14,7 @@ public sealed class SpaceMapStatusCalculatorTests
     [Fact]
     public void Resolve_NoReservations_ReturnsAvailable()
     {
-        var desk = new Desk("Desk A", "D-A", new Money(50m));
+        var desk = new Desk("Desk A", "D-A", new Money(50m), TestIds.LocationId);
 
         var status = SpaceMapStatusCalculator.Resolve(desk.Id, []);
 
@@ -23,7 +24,7 @@ public sealed class SpaceMapStatusCalculatorTests
     [Fact]
     public void Resolve_PendingOnly_ReturnsPending()
     {
-        var desk = new Desk("Desk A", "D-A", new Money(50m));
+        var desk = new Desk("Desk A", "D-A", new Money(50m), TestIds.LocationId);
         var tenant = new Tenant("Jan", "Kowalski", "jan@officeflow.local");
         var pending = new Reservation(
             tenant,
@@ -39,7 +40,7 @@ public sealed class SpaceMapStatusCalculatorTests
     [Fact]
     public void Resolve_Confirmed_ReturnsOccupied()
     {
-        var desk = new Desk("Desk A", "D-A", new Money(50m));
+        var desk = new Desk("Desk A", "D-A", new Money(50m), TestIds.LocationId);
         var tenant = new Tenant("Jan", "Kowalski", "jan@officeflow.local");
         var confirmed = new Reservation(
             tenant,
@@ -56,7 +57,7 @@ public sealed class SpaceMapStatusCalculatorTests
     [Fact]
     public void Resolve_ConfirmedAndPending_PrefersOccupied()
     {
-        var desk = new Desk("Desk A", "D-A", new Money(50m));
+        var desk = new Desk("Desk A", "D-A", new Money(50m), TestIds.LocationId);
         var tenant = new Tenant("Jan", "Kowalski", "jan@officeflow.local");
 
         var pending = new Reservation(
@@ -79,8 +80,8 @@ public sealed class SpaceMapStatusCalculatorTests
     [Fact]
     public void Resolve_IgnoresOtherSpaces()
     {
-        var deskA = new Desk("Desk A", "D-A", new Money(50m));
-        var deskB = new Desk("Desk B", "D-B", new Money(40m));
+        var deskA = new Desk("Desk A", "D-A", new Money(50m), TestIds.LocationId);
+        var deskB = new Desk("Desk B", "D-B", new Money(40m), TestIds.LocationId);
         var tenant = new Tenant("Jan", "Kowalski", "jan@officeflow.local");
         var confirmedOnB = new Reservation(
             tenant,

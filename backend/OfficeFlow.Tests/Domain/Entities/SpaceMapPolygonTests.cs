@@ -1,6 +1,7 @@
 using FluentAssertions;
 using OfficeFlow.Domain.Entities;
 using OfficeFlow.Domain.ValueObjects;
+using OfficeFlow.Tests.Common;
 
 namespace OfficeFlow.Tests.Domain.Entities;
 
@@ -9,7 +10,7 @@ public sealed class SpaceMapPolygonTests
     [Fact]
     public void SetMapPolygon_PersistsVertices()
     {
-        var desk = new Desk("Desk A", "D-A", new Money(50m), floorNumber: 1);
+        var desk = new Desk("Desk A", "D-A", new Money(50m), TestIds.LocationId, floorNumber: 1);
         var polygon = new MapPolygon(
         [
             new MapPoint(0.1, 0.1),
@@ -26,7 +27,7 @@ public sealed class SpaceMapPolygonTests
     [Fact]
     public void SetFloorNumber_ClearsPolygonWhenFloorChanges()
     {
-        var desk = new Desk("Desk A", "D-A", new Money(50m), floorNumber: 1);
+        var desk = new Desk("Desk A", "D-A", new Money(50m), TestIds.LocationId, floorNumber: 1);
         desk.SetMapPolygon(new MapPolygon(
         [
             new MapPoint(0.1, 0.1),
@@ -43,7 +44,7 @@ public sealed class SpaceMapPolygonTests
     [Fact]
     public void ClearMapPolygon_RemovesShape()
     {
-        var desk = new Desk("Desk A", "D-A", new Money(50m), floorNumber: 1);
+        var desk = new Desk("Desk A", "D-A", new Money(50m), TestIds.LocationId, floorNumber: 1);
         desk.SetMapPolygon(new MapPolygon(
         [
             new MapPoint(0.1, 0.1),

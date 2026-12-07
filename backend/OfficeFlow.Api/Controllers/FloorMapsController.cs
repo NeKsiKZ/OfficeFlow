@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using OfficeFlow.Application.Common.Options;
 using OfficeFlow.Application.Common.Security;
 using OfficeFlow.Application.FloorMaps.Commands.ClearSpaceMapPolygon;
@@ -8,7 +9,6 @@ using OfficeFlow.Application.FloorMaps.Commands.SetSpaceMapPolygon;
 using OfficeFlow.Application.FloorMaps.Commands.UploadFloorPlan;
 using OfficeFlow.Application.FloorMaps.Dtos;
 using OfficeFlow.Application.FloorMaps.Queries.GetFloorMap;
-using Microsoft.Extensions.Options;
 
 namespace OfficeFlow.Api.Controllers;
 
@@ -28,28 +28,30 @@ public sealed class FloorMapsController : ControllerBase
         _storageOptions = storageOptions.Value;
     }
 
-    [HttpGet("floor-maps/{floorNumber:int}")]
+    [HttpGet("locations/{locationId:guid}/floor-maps/{floorNumber:int}")]
     [ProducesResponseType(typeof(FloorMapDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<FloorMapDto>> GetFloorMap(
+        Guid locationId,
         int floorNumber,
         [FromQuery] DateTime? fromUtc,
         [FromQuery] DateTime? toUtc,
         CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(
-            new GetFloorMapQuery(floorNumber, fromUtc, toUtc),
+            new GetFloorMapQuery(locationId, floorNumber, fromUtc, toUtc),
             cancellationToken);
 
         return Ok(result);
     }
 
-    [HttpPost("floor-plans/{floorNumber:int}")]
+    [HttpPost("locations/{locationId:guid}/floor-plans/{floorNumber:int}")]
     [Authorize(Roles = Roles.Manager)]
     [RequestSizeLimit(20 * 1024 * 1024)]
     [ProducesResponseType(typeof(FloorPlanDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<FloorPlanDto>> UploadFloorPlan(
+        Guid locationId,
         int floorNumber,
         IFormFile file,
         [FromForm] int widthPx,
@@ -74,6 +76,7 @@ public sealed class FloorMapsController : ControllerBase
 
         var result = await _mediator.Send(
             new UploadFloorPlanCommand(
+                locationId,
                 floorNumber,
                 stream,
                 file.ContentType,

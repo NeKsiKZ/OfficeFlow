@@ -6,6 +6,7 @@ using OfficeFlow.Application.Reservations.Commands.CancelReservation;
 using OfficeFlow.Domain.Entities;
 using OfficeFlow.Domain.Enums;
 using OfficeFlow.Domain.ValueObjects;
+using OfficeFlow.Tests.Common;
 
 namespace OfficeFlow.Tests.Application.Reservations.Commands;
 
@@ -87,7 +88,7 @@ public sealed class CancelReservationCommandHandlerTests
     private static Reservation CreatePendingReservation()
     {
         var tenant = new Tenant("Jan", "Kowalski", "jan.kowalski@officeflow.local");
-        var desk = new Desk("Biurko A1", "DESK-A1", new Money(25m));
+        var desk = new Desk("Biurko A1", "DESK-A1", new Money(25m), TestIds.LocationId);
         var start = DateTime.UtcNow.AddDays(1).AddHours(1);
         start = new DateTime(start.Year, start.Month, start.Day, start.Hour, 0, 0, DateTimeKind.Utc);
         var period = new DateRange(start, start.AddHours(2));

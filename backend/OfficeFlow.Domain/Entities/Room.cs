@@ -28,6 +28,7 @@ public sealed class Room : Space
         Money monthlySubscriptionRate,
         decimal areaSquareMeters,
         int capacity,
+        Guid locationId,
         string? description = null,
         int floorNumber = 1)
         : this(
@@ -37,6 +38,7 @@ public sealed class Room : Space
             monthlySubscriptionRate,
             areaSquareMeters,
             capacity,
+            locationId,
             description,
             floorNumber)
     {
@@ -49,9 +51,10 @@ public sealed class Room : Space
         Money monthlySubscriptionRate,
         decimal areaSquareMeters,
         int capacity,
+        Guid locationId,
         string? description = null,
         int floorNumber = 1)
-        : base(id, name, code, description, floorNumber)
+        : base(id, name, code, locationId, description, floorNumber)
     {
         SetMonthlySubscriptionRate(monthlySubscriptionRate);
         SetArea(areaSquareMeters);

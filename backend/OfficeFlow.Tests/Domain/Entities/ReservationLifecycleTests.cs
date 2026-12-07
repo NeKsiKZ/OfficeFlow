@@ -2,6 +2,7 @@ using FluentAssertions;
 using OfficeFlow.Domain.Entities;
 using OfficeFlow.Domain.Enums;
 using OfficeFlow.Domain.ValueObjects;
+using OfficeFlow.Tests.Common;
 
 namespace OfficeFlow.Tests.Domain.Entities;
 
@@ -52,7 +53,7 @@ public sealed class ReservationLifecycleTests
     private static Reservation CreatePendingReservation(DateTime start, DateTime end)
     {
         var tenant = new Tenant("Anna", "Nowak", "anna.nowak@officeflow.local");
-        var desk = new Desk("Biurko B1", "DESK-B1", new Money(28m));
+        var desk = new Desk("Biurko B1", "DESK-B1", new Money(28m), TestIds.LocationId);
         // Clock before start so historical fixtures remain valid for lifecycle tests.
         return new Reservation(tenant, desk, new DateRange(start, end), clockUtc: start.AddHours(-1));
     }

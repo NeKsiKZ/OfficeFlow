@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
@@ -9,7 +9,8 @@ import {
   filterSpaces,
   type ManageSpaceFilters,
 } from '../filterSpaces'
-import { CAMPUS_FLOORS, formatFloorLabel } from '../floors'
+import { useLocations } from '../../locations/hooks/useLocations'
+import { buildFloorRange, clampFloor, formatFloorLabel } from '../floors'
 import { useSpaces } from '../hooks/useSpaces'
 import { createSpace, deleteSpace } from '../spacesApi'
 import {
@@ -63,7 +64,11 @@ function buildSpaceCode(name: string, type: SpaceTypeValue): string {
 }
 
 export function SpaceManager() {
-  const { spaces, isLoading, error, refetch } = useSpaces()
+  const { locations } = useLocations(true)
+  const [locationId, setLocationId] = useState('')
+  const { spaces, isLoading, error, refetch } = useSpaces(
+    locationId ? { locationId } : {},
+  )
   const [filters, setFilters] = useState<ManageSpaceFilters>({})
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [name, setName] = useState('')
@@ -74,6 +79,42 @@ export function SpaceManager() {
   const [actionError, setActionError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!locationId && locations.length > 0) {
+      setLocationId(locations[0].id)
+    }
+  }, [locationId, locations])
+
+  const selectedLocation = useMemo(
+    () => locations.find((location) => location.id === locationId) ?? null,
+    [locations, locationId],
+  )
+
+  const floorOptions = useMemo(
+    () =>
+      selectedLocation
+        ? buildFloorRange(
+            selectedLocation.minFloorNumber,
+            selectedLocation.maxFloorNumber,
+          )
+        : [0, 1, 2],
+    [selectedLocation],
+  )
+
+  useEffect(() => {
+    if (!selectedLocation) {
+      return
+    }
+
+    setFloorNumber((current) =>
+      clampFloor(
+        current,
+        selectedLocation.minFloorNumber,
+        selectedLocation.maxFloorNumber,
+      ),
+    )
+  }, [selectedLocation])
 
   const filteredSpaces = useMemo(
     () => filterSpaces(spaces, filters),
@@ -105,11 +146,17 @@ export function SpaceManager() {
       return
     }
 
+    if (!locationId) {
+      setFormError('Select a location first.')
+      return
+    }
+
     const code = buildSpaceCode(name, type)
     setIsSubmitting(true)
 
     try {
       await createSpace({
+        locationId,
         name: name.trim(),
         code,
         type,
@@ -181,6 +228,24 @@ export function SpaceManager() {
         }
       />
 
+      <label className="block max-w-md space-y-1.5">
+        <span className="of-label">Location</span>
+        <select
+          className="of-field"
+          value={locationId}
+          onChange={(event) => setLocationId(event.target.value)}
+        >
+          {locations.length === 0 ? (
+            <option value="">No locations</option>
+          ) : null}
+          {locations.map((location) => (
+            <option key={location.id} value={location.id}>
+              {location.code} — {location.name}
+            </option>
+          ))}
+        </select>
+      </label>
+
       {isFormOpen ? (
         <form
           onSubmit={handleCreate}
@@ -240,7 +305,7 @@ export function SpaceManager() {
                 onChange={(event) => setFloorNumber(Number(event.target.value))}
                 className="of-field"
               >
-                {CAMPUS_FLOORS.map((floor) => (
+                {floorOptions.map((floor) => (
                   <option key={floor} value={floor}>
                     {formatFloorLabel(floor)}
                   </option>

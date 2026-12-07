@@ -2,6 +2,7 @@ using MediatR;
 using OfficeFlow.Application.Common.Interfaces;
 using OfficeFlow.Application.FloorMaps.Dtos;
 using OfficeFlow.Application.FloorMaps.Mappings;
+using OfficeFlow.Domain.Exceptions;
 using OfficeFlow.Domain.ValueObjects;
 
 namespace OfficeFlow.Application.FloorMaps.Queries.GetFloorMap;
@@ -11,29 +12,40 @@ public sealed class GetFloorMapQueryHandler : IRequestHandler<GetFloorMapQuery, 
     private readonly IFloorPlanRepository _floorPlanRepository;
     private readonly ISpaceRepository _spaceRepository;
     private readonly IReservationRepository _reservationRepository;
+    private readonly ILocationRepository _locationRepository;
 
     public GetFloorMapQueryHandler(
         IFloorPlanRepository floorPlanRepository,
         ISpaceRepository spaceRepository,
-        IReservationRepository reservationRepository)
+        IReservationRepository reservationRepository,
+        ILocationRepository locationRepository)
     {
         _floorPlanRepository = floorPlanRepository;
         _spaceRepository = spaceRepository;
         _reservationRepository = reservationRepository;
+        _locationRepository = locationRepository;
     }
 
     public async Task<FloorMapDto> Handle(
         GetFloorMapQuery request,
         CancellationToken cancellationToken)
     {
+        var location = await _locationRepository.GetByIdAsync(request.LocationId, cancellationToken);
+        if (location is null)
+        {
+            throw new DomainException($"Location '{request.LocationId}' was not found.");
+        }
+
         var now = DateTime.UtcNow;
         var preview = ResolvePreviewWindow(request.FromUtc, request.ToUtc, now);
 
-        var floorPlan = await _floorPlanRepository.GetByFloorNumberAsync(
+        var floorPlan = await _floorPlanRepository.GetByLocationAndFloorAsync(
+            request.LocationId,
             request.FloorNumber,
             cancellationToken);
 
-        var spaces = await _spaceRepository.GetByFloorNumberAsync(
+        var spaces = await _spaceRepository.GetByLocationAndFloorAsync(
+            request.LocationId,
             request.FloorNumber,
             cancellationToken);
 
@@ -62,9 +74,6 @@ public sealed class GetFloorMapQueryHandler : IRequestHandler<GetFloorMapQuery, 
             spaceDtos);
     }
 
-    /// <summary>
-    /// Default preview is a 1-second window at "now" so hourly resources show current occupancy.
-    /// </summary>
     private static DateRange ResolvePreviewWindow(
         DateTime? fromUtc,
         DateTime? toUtc,

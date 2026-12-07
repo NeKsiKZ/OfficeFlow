@@ -6,6 +6,7 @@ using OfficeFlow.Application.Reservations.Commands.CreateReservation;
 using OfficeFlow.Domain.Entities;
 using OfficeFlow.Domain.Enums;
 using OfficeFlow.Domain.ValueObjects;
+using OfficeFlow.Tests.Common;
 
 namespace OfficeFlow.Tests.Application.Reservations.Commands;
 
@@ -15,7 +16,24 @@ public sealed class CreateReservationCommandHandlerTests
     private readonly Mock<ITenantRepository> _tenantRepository = new();
     private readonly Mock<IReservationRepository> _reservationRepository = new();
     private readonly Mock<IAdditionalServiceRepository> _serviceRepository = new();
+    private readonly Mock<ILocationRepository> _locationRepository = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
+
+    public CreateReservationCommandHandlerTests()
+    {
+        _reservationRepository
+            .Setup(repository => repository.GetActiveOverlappingForSpacesAsync(
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<Reservation>());
+
+        _locationRepository
+            .Setup(repository => repository.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, CancellationToken _) =>
+                new Location(id, "Campus", "CAMP", createdAtUtc: DateTime.UtcNow));
+    }
 
     private CreateReservationCommandHandler CreateHandler() =>
         new(
@@ -23,6 +41,7 @@ public sealed class CreateReservationCommandHandlerTests
             _tenantRepository.Object,
             _reservationRepository.Object,
             _serviceRepository.Object,
+            _locationRepository.Object,
             _unitOfWork.Object);
 
     [Fact]
@@ -145,7 +164,7 @@ public sealed class CreateReservationCommandHandlerTests
         // Services: (50 + 20) × 3 months = 210
         // Expected total: 6210
         var tenant = CreateTenant();
-        var room = new Room("Gabinet 1", "ROOM-1", new Money(2000m), 22m, 4);
+        var room = new Room("Gabinet 1", "ROOM-1", new Money(2000m), 22m, 4, TestIds.LocationId);
         var parking = new AdditionalService(
             "Parking podziemny",
             new Money(50m),
@@ -233,6 +252,85 @@ public sealed class CreateReservationCommandHandlerTests
             Times.Never);
     }
 
+    [Fact]
+    public async Task Handle_WhenLocationAutoConfirmsAndSpaceIsFree_ConfirmsImmediately()
+    {
+        var tenant = CreateTenant();
+        var desk = CreateDesk(hourlyRate: 25m);
+        var start = FutureHourStart(hoursAhead: 24);
+        var end = start.AddHours(2);
+
+        _spaceRepository
+            .Setup(repository => repository.GetByIdAsync(desk.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(desk);
+
+        _tenantRepository
+            .Setup(repository => repository.GetByIdAsync(tenant.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(tenant);
+
+        _locationRepository
+            .Setup(repository => repository.GetByIdAsync(desk.LocationId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Location(
+                desk.LocationId,
+                "Campus",
+                "CAMP",
+                createdAtUtc: DateTime.UtcNow,
+                autoConfirmReservations: true));
+
+        Reservation? captured = null;
+        _reservationRepository
+            .Setup(repository => repository.AddAsync(It.IsAny<Reservation>(), It.IsAny<CancellationToken>()))
+            .Callback<Reservation, CancellationToken>((reservation, _) => captured = reservation)
+            .Returns(Task.CompletedTask);
+
+        _unitOfWork
+            .Setup(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+
+        var result = await CreateHandler().Handle(
+            new CreateReservationCommand(desk.Id, tenant.Id, start, end),
+            CancellationToken.None);
+
+        result.Status.Should().Be(ReservationStatus.Confirmed);
+        captured.Should().NotBeNull();
+        captured!.Status.Should().Be(ReservationStatus.Confirmed);
+    }
+
+    [Fact]
+    public async Task Handle_WhenSpaceHasOverlappingReservation_ThrowsDomainException()
+    {
+        var tenant = CreateTenant();
+        var desk = CreateDesk(hourlyRate: 25m);
+        var start = FutureHourStart(hoursAhead: 24);
+        var end = start.AddHours(2);
+
+        _spaceRepository
+            .Setup(repository => repository.GetByIdAsync(desk.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(desk);
+
+        _tenantRepository
+            .Setup(repository => repository.GetByIdAsync(tenant.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(tenant);
+
+        _reservationRepository
+            .Setup(repository => repository.GetActiveOverlappingForSpacesAsync(
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new Reservation(tenant, desk, new DateRange(start, end), clockUtc: DateTime.UtcNow)
+            ]);
+
+        var act = async () => await CreateHandler().Handle(
+            new CreateReservationCommand(desk.Id, tenant.Id, start, end),
+            CancellationToken.None);
+
+        await act.Should().ThrowAsync<OfficeFlow.Domain.Exceptions.DomainException>()
+            .WithMessage("*not available*");
+    }
+
     private static Tenant CreateTenant() =>
         new(
             firstName: "Jan",
@@ -243,7 +341,8 @@ public sealed class CreateReservationCommandHandlerTests
         new(
             name: "Biurko A1",
             code: "DESK-A1",
-            hourlyRate: new Money(hourlyRate));
+            hourlyRate: new Money(hourlyRate),
+            locationId: TestIds.LocationId);
 
     private static DateTime FutureHourStart(int hoursAhead)
     {

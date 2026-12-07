@@ -35,7 +35,7 @@ export function Layout() {
               aria-label="Main navigation"
             >
               <NavItem to="/" end index="01">
-                Spaces
+                Locations
               </NavItem>
               <NavItem to="/reservations" index="02">
                 Reservations
@@ -47,16 +47,19 @@ export function Layout() {
               ) : null}
               {user?.role === 'Manager' ? (
                 <>
-                  <NavItem to="/manage-spaces" index="03">
+                  <NavItem to="/manage-locations" index="03">
+                    Manage locations
+                  </NavItem>
+                  <NavItem to="/manage-spaces" index="04">
                     Manage spaces
                   </NavItem>
-                  <NavItem to="/manage-floor-plan" index="04">
+                  <NavItem to="/manage-floor-plan" index="05">
                     Floor plan
                   </NavItem>
-                  <NavItem to="/manage-services" index="05">
+                  <NavItem to="/manage-services" index="06">
                     Manage services
                   </NavItem>
-                  <NavItem to="/dashboard" index="06">
+                  <NavItem to="/dashboard" index="07">
                     Ledger
                   </NavItem>
                 </>

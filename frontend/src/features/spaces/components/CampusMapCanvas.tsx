@@ -439,6 +439,7 @@ function SpaceHoverTooltip({ space }: { space: FloorMapSpace }) {
           floor: null,
           zone: null,
           level: null,
+          locationId: '',
         })}
       </p>
       <p className="of-caption mt-0.5 text-ink-600">{area}</p>

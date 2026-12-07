@@ -29,14 +29,26 @@ public sealed class SpaceRepository : ISpaceRepository
     }
 
     public async Task<IReadOnlyList<Space>> GetAllAsync(
+        Guid? locationId = null,
         SpaceType? type = null,
         decimal? minPrice = null,
         decimal? maxPrice = null,
+        decimal? minAreaSquareMeters = null,
+        decimal? maxAreaSquareMeters = null,
+        int? minCapacity = null,
+        int? maxCapacity = null,
         CancellationToken cancellationToken = default)
     {
-        var deskQuery = _dbContext.Set<Desk>().AsNoTracking();
-        var roomQuery = _dbContext.Set<Room>().AsNoTracking();
-        var parkingQuery = _dbContext.Set<ParkingSpace>().AsNoTracking();
+        var deskQuery = _dbContext.Set<Desk>().AsNoTracking().AsQueryable();
+        var roomQuery = _dbContext.Set<Room>().AsNoTracking().AsQueryable();
+        var parkingQuery = _dbContext.Set<ParkingSpace>().AsNoTracking().AsQueryable();
+
+        if (locationId.HasValue)
+        {
+            deskQuery = deskQuery.Where(desk => desk.LocationId == locationId.Value);
+            roomQuery = roomQuery.Where(room => room.LocationId == locationId.Value);
+            parkingQuery = parkingQuery.Where(parking => parking.LocationId == locationId.Value);
+        }
 
         if (minPrice.HasValue)
         {
@@ -52,22 +64,52 @@ public sealed class SpaceRepository : ISpaceRepository
             parkingQuery = parkingQuery.Where(parking => parking.HourlyRate.Amount <= maxPrice.Value);
         }
 
+        if (minAreaSquareMeters.HasValue)
+        {
+            roomQuery = roomQuery.Where(room => room.AreaSquareMeters >= minAreaSquareMeters.Value);
+        }
+
+        if (maxAreaSquareMeters.HasValue)
+        {
+            roomQuery = roomQuery.Where(room => room.AreaSquareMeters <= maxAreaSquareMeters.Value);
+        }
+
+        if (minCapacity.HasValue)
+        {
+            roomQuery = roomQuery.Where(room => room.Capacity >= minCapacity.Value);
+        }
+
+        if (maxCapacity.HasValue)
+        {
+            roomQuery = roomQuery.Where(room => room.Capacity <= maxCapacity.Value);
+        }
+
+        var hasRoomSizeFilter =
+            minAreaSquareMeters.HasValue ||
+            maxAreaSquareMeters.HasValue ||
+            minCapacity.HasValue ||
+            maxCapacity.HasValue;
+
         return type switch
         {
+            SpaceType.Desk when hasRoomSizeFilter => [],
+            SpaceType.ParkingSpace when hasRoomSizeFilter => [],
             SpaceType.Desk => await deskQuery.OrderBy(space => space.Name).ToListAsync(cancellationToken),
             SpaceType.Room => await roomQuery.OrderBy(space => space.Name).ToListAsync(cancellationToken),
             SpaceType.ParkingSpace => await parkingQuery.OrderBy(space => space.Name).ToListAsync(cancellationToken),
+            _ when hasRoomSizeFilter => await roomQuery.OrderBy(space => space.Name).ToListAsync(cancellationToken),
             _ => await CombineAllAsync(deskQuery, roomQuery, parkingQuery, cancellationToken)
         };
     }
 
-    public async Task<IReadOnlyList<Space>> GetByFloorNumberAsync(
+    public async Task<IReadOnlyList<Space>> GetByLocationAndFloorAsync(
+        Guid locationId,
         int floorNumber,
         CancellationToken cancellationToken = default)
     {
         return await _dbContext.Spaces
             .AsNoTracking()
-            .Where(space => space.FloorNumber == floorNumber)
+            .Where(space => space.LocationId == locationId && space.FloorNumber == floorNumber)
             .OrderBy(space => space.Name)
             .ToListAsync(cancellationToken);
     }

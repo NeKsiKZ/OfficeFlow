@@ -24,6 +24,9 @@ export interface Space {
   level: string | null
   /** Campus map floor index (−2 … 2). */
   floorNumber: number
+  locationId: string
+  locationName?: string | null
+  locationCode?: string | null
 }
 
 export function getSpaceTypeLabel(type: SpaceType): string {

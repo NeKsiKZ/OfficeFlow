@@ -8,3 +8,7 @@ bin/
 # Uploaded floor plan images (keep folder via .gitkeep)
 backend/OfficeFlow.Api/wwwroot/uploads/floor-plans/*
 !backend/OfficeFlow.Api/wwwroot/uploads/floor-plans/.gitkeep
+
+# Uploaded location images (keep folder via .gitkeep)
+backend/OfficeFlow.Api/wwwroot/uploads/locations/*
+!backend/OfficeFlow.Api/wwwroot/uploads/locations/.gitkeep

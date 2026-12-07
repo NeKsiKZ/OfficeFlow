@@ -14,21 +14,27 @@ public sealed class FloorPlanRepository : IFloorPlanRepository
         _dbContext = dbContext;
     }
 
-    public async Task<FloorPlan?> GetByFloorNumberAsync(
+    public async Task<FloorPlan?> GetByLocationAndFloorAsync(
+        Guid locationId,
         int floorNumber,
         CancellationToken cancellationToken = default)
     {
         return await _dbContext.FloorPlans
             .AsNoTracking()
-            .FirstOrDefaultAsync(plan => plan.FloorNumber == floorNumber, cancellationToken);
+            .FirstOrDefaultAsync(
+                plan => plan.LocationId == locationId && plan.FloorNumber == floorNumber,
+                cancellationToken);
     }
 
-    public async Task<FloorPlan?> GetTrackedByFloorNumberAsync(
+    public async Task<FloorPlan?> GetTrackedByLocationAndFloorAsync(
+        Guid locationId,
         int floorNumber,
         CancellationToken cancellationToken = default)
     {
         return await _dbContext.FloorPlans
-            .FirstOrDefaultAsync(plan => plan.FloorNumber == floorNumber, cancellationToken);
+            .FirstOrDefaultAsync(
+                plan => plan.LocationId == locationId && plan.FloorNumber == floorNumber,
+                cancellationToken);
     }
 
     public async Task AddAsync(FloorPlan floorPlan, CancellationToken cancellationToken = default)

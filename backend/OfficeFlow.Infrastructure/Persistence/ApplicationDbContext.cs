@@ -10,6 +10,7 @@ public sealed class ApplicationDbContext : DbContext
     {
     }
 
+    public DbSet<Location> Locations => Set<Location>();
     public DbSet<Space> Spaces => Set<Space>();
     public DbSet<Desk> Desks => Set<Desk>();
     public DbSet<Room> Rooms => Set<Room>();

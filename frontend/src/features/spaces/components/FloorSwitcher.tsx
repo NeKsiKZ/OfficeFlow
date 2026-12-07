@@ -1,16 +1,14 @@
-import {
-  CAMPUS_FLOORS,
-  formatFloorLabel,
-  type CampusFloor,
-} from '../floors'
+import { formatFloorLabel } from '../floors'
 
 interface FloorSwitcherProps {
-  value: CampusFloor
-  onChange: (floor: CampusFloor) => void
+  floors: number[]
+  value: number
+  onChange: (floor: number) => void
   occupiedFloors?: number[]
 }
 
 export function FloorSwitcher({
+  floors,
   value,
   onChange,
   occupiedFloors = [],
@@ -31,7 +29,7 @@ export function FloorSwitcher({
       </div>
 
       <div className="ml-auto flex flex-wrap">
-        {CAMPUS_FLOORS.map((floor, i) => {
+        {floors.map((floor, i) => {
           const isActive = value === floor
           const hasSpaces = occupied.has(floor)
 
@@ -51,7 +49,7 @@ export function FloorSwitcher({
               title={
                 hasSpaces
                   ? formatFloorLabel(floor)
-                  : `${formatFloorLabel(floor)} (empty — ready for future layout)`
+                  : `${formatFloorLabel(floor)} (empty)`
               }
             >
               {floor}

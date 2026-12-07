@@ -35,10 +35,11 @@ import {
 } from '../floorMapsApi'
 import type { FloorMap, FloorMapSpace, MapPoint } from '../floorMapTypes'
 import {
-  EDITABLE_CAMPUS_FLOORS,
+  buildFloorRange,
+  clampFloor,
   formatFloorLabel,
-  type EditableCampusFloor,
 } from '../floors'
+import { useLocations } from '../../locations/hooks/useLocations'
 import { useSpaces } from '../hooks/useSpaces'
 import { rasterizePdfFirstPage, readImageDimensions } from '../pdfToImage'
 import { createSpace, updateSpace } from '../spacesApi'
@@ -119,8 +120,12 @@ function spaceRateValue(space: FloorMapSpace): string {
 
 export function FloorPlanEditorPage() {
   const { resolved } = useTheme()
-  const { spaces, refetch } = useSpaces()
-  const [floor, setFloor] = useState<EditableCampusFloor>(1)
+  const { locations } = useLocations(true)
+  const [locationId, setLocationId] = useState('')
+  const { spaces, refetch } = useSpaces(
+    locationId ? { locationId } : {},
+  )
+  const [floor, setFloor] = useState(1)
   const [floorMap, setFloorMap] = useState<FloorMap | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -196,11 +201,53 @@ export function FloorPlanEditorPage() {
     [spaces, floor, floorMap],
   )
 
+  useEffect(() => {
+    if (!locationId && locations.length > 0) {
+      setLocationId(locations[0].id)
+    }
+  }, [locationId, locations])
+
+  const selectedLocation = useMemo(
+    () => locations.find((location) => location.id === locationId) ?? null,
+    [locations, locationId],
+  )
+
+  const floorOptions = useMemo(
+    () =>
+      selectedLocation
+        ? buildFloorRange(
+            selectedLocation.minFloorNumber,
+            selectedLocation.maxFloorNumber,
+          )
+        : [0, 1],
+    [selectedLocation],
+  )
+
+  useEffect(() => {
+    if (!selectedLocation) {
+      return
+    }
+
+    setFloor((current) =>
+      clampFloor(
+        current,
+        selectedLocation.minFloorNumber,
+        selectedLocation.maxFloorNumber,
+      ),
+    )
+  }, [selectedLocation])
+
   async function reloadMap() {
+    if (!locationId) {
+      setFloorMap(null)
+      setLoading(false)
+      return
+    }
+
     setLoading(true)
     setError(null)
     try {
-      const data = await fetchFloorMap(floor)
+      const data = await fetchFloorMap(locationId, floor)
       setFloorMap(data)
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load floor map.'))
@@ -220,7 +267,7 @@ export function FloorPlanEditorPage() {
     setActivityLog([])
     editorUndoStackRef.current = []
     moveDragRef.current = null
-  }, [floor])
+  }, [floor, locationId])
 
   useEffect(() => {
     if (!selectedSpace || pendingPolygon) {
@@ -723,7 +770,7 @@ export function FloorPlanEditorPage() {
   }, [])
 
   async function handleUpload(fileList: FileList | null) {
-    if (!fileList?.[0]) {
+    if (!fileList?.[0] || !locationId) {
       return
     }
 
@@ -738,7 +785,7 @@ export function FloorPlanEditorPage() {
       }
 
       const dims = await readImageDimensions(file)
-      await uploadFloorPlan(floor, file, dims.width, dims.height)
+      await uploadFloorPlan(locationId, floor, file, dims.width, dims.height)
       pushLog('Floor plan uploaded')
       await reloadMap()
     } catch (err) {
@@ -764,7 +811,14 @@ export function FloorPlanEditorPage() {
         return
       }
 
+      if (!locationId) {
+        setError('Select a location first.')
+        setBusy(false)
+        return
+      }
+
       const created = await createSpace({
+        locationId,
         name: name.trim(),
         code: buildSpaceCode(name, type),
         type,
@@ -911,7 +965,13 @@ export function FloorPlanEditorPage() {
     setError(null)
     try {
       const copyName = `${payload.name} copy`
+      if (!locationId) {
+        setError('Select a location first.')
+        return
+      }
+
       const created = await createSpace({
+        locationId,
         name: copyName,
         code: buildSpaceCode(copyName, payload.type),
         type: payload.type,
@@ -1007,13 +1067,31 @@ export function FloorPlanEditorPage() {
       <PageHeader
         index="[03B]"
         title="Floor plan editor"
-        description="Upload a plan for floor 0 or 1, then draw polygons and bind them to spaces."
+        description="Pick a location, upload a plan for floor 0 or 1, then draw polygons and bind them to spaces."
       />
+
+      <label className="block max-w-md space-y-1.5">
+        <span className="of-label">Location</span>
+        <select
+          className="of-field"
+          value={locationId}
+          onChange={(event) => setLocationId(event.target.value)}
+        >
+          {locations.length === 0 ? (
+            <option value="">No locations</option>
+          ) : null}
+          {locations.map((location) => (
+            <option key={location.id} value={location.id}>
+              {location.code} — {location.name}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <div className="of-grid-frame grid-cols-1 lg:grid-cols-[1fr_20rem]">
         <div className="of-grid-cell space-y-3 p-4">
           <div className="flex flex-wrap items-center gap-2">
-            {EDITABLE_CAMPUS_FLOORS.map((value) => (
+            {floorOptions.map((value) => (
               <button
                 key={value}
                 type="button"

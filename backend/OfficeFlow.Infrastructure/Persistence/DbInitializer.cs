@@ -7,6 +7,12 @@ namespace OfficeFlow.Infrastructure.Persistence;
 public static class DbInitializer
 {
     /// <summary>
+    /// Stable id used for the seeded main campus so migrations/backfills stay deterministic.
+    /// </summary>
+    public static readonly Guid DefaultLocationId =
+        Guid.Parse("a1111111-1111-1111-1111-111111111111");
+
+    /// <summary>
     /// Demo accounts (passwordless JWT login ignores password, but keep them for documentation):
     /// Manager: manager@officeflow.local / Manager123!
     /// Tenant:  jan.kowalski@officeflow.local / Tenant123!
@@ -14,12 +20,41 @@ public static class DbInitializer
     /// </summary>
     public static void Initialize(ApplicationDbContext context)
     {
+        EnsureDefaultLocation(context);
         SeedTenantsAndSpaces(context);
         SeedAdditionalServices(context);
     }
 
+    private static Location EnsureDefaultLocation(ApplicationDbContext context)
+    {
+        var existing = context.Locations.FirstOrDefault(location => location.Id == DefaultLocationId)
+            ?? context.Locations.FirstOrDefault(location => location.Code == "MAIN");
+
+        if (existing is not null)
+        {
+            return existing;
+        }
+
+        var location = new Location(
+            DefaultLocationId,
+            "Main Campus",
+            "MAIN",
+            address: "Warsaw Business Park",
+            description: "Primary OfficeFlow campus with indoor floors and outdoor parking.",
+            createdAtUtc: new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            minFloorNumber: 0,
+            maxFloorNumber: 2,
+            autoConfirmReservations: false);
+
+        context.Locations.Add(location);
+        context.SaveChanges();
+        return location;
+    }
+
     private static void SeedTenantsAndSpaces(ApplicationDbContext context)
     {
+        var locationId = EnsureDefaultLocation(context).Id;
+
         if (!context.Spaces.Any() && !context.Tenants.Any())
         {
             var tenants = new[]
@@ -38,15 +73,14 @@ public static class DbInitializer
                     companyName: "Nowak Design Studio")
             };
 
-            // Campus plan: Building A = 2 rooms, Building B = 5 desks, outside = 4 parking.
-            // Floor 1 = indoor campus (rooms + desks). Floor 0 = outdoor parking.
+            // Main campus: Building A = rooms, Building B = desks, outside = parking.
             var desks = new[]
             {
-                new Desk("Biurko A1", "DESK-A1", new Money(25m), floor: "1", zone: "Open Office", floorNumber: 1),
-                new Desk("Biurko A2", "DESK-A2", new Money(25m), floor: "1", zone: "Open Office", floorNumber: 1),
-                new Desk("Biurko A3", "DESK-A3", new Money(25m), floor: "1", zone: "Open Office", floorNumber: 1),
-                new Desk("Biurko B1", "DESK-B1", new Money(28m), floor: "1", zone: "Open Office", floorNumber: 1),
-                new Desk("Biurko B2", "DESK-B2", new Money(28m), floor: "1", zone: "Open Office", floorNumber: 1)
+                new Desk("Biurko A1", "DESK-A1", new Money(25m), locationId, floor: "1", zone: "Open Office", floorNumber: 1),
+                new Desk("Biurko A2", "DESK-A2", new Money(25m), locationId, floor: "1", zone: "Open Office", floorNumber: 1),
+                new Desk("Biurko A3", "DESK-A3", new Money(25m), locationId, floor: "1", zone: "Open Office", floorNumber: 1),
+                new Desk("Biurko B1", "DESK-B1", new Money(28m), locationId, floor: "1", zone: "Open Office", floorNumber: 1),
+                new Desk("Biurko B2", "DESK-B2", new Money(28m), locationId, floor: "1", zone: "Open Office", floorNumber: 1)
             };
 
             var rooms = new[]
@@ -57,6 +91,7 @@ public static class DbInitializer
                     new Money(3500m),
                     areaSquareMeters: 28m,
                     capacity: 4,
+                    locationId: locationId,
                     description: "Private cabinet in the cabinets building.",
                     floorNumber: 1),
                 new Room(
@@ -65,6 +100,7 @@ public static class DbInitializer
                     new Money(2200m),
                     areaSquareMeters: 16m,
                     capacity: 2,
+                    locationId: locationId,
                     description: "Compact private office in the cabinets building.",
                     floorNumber: 1)
             };
@@ -72,21 +108,22 @@ public static class DbInitializer
             context.Tenants.AddRange(tenants);
             context.Spaces.AddRange(desks);
             context.Spaces.AddRange(rooms);
-            context.Spaces.AddRange(CreateOutdoorParkingSpots());
+            context.Spaces.AddRange(CreateOutdoorParkingSpots(locationId));
             context.SaveChanges();
             return;
         }
 
-        EnsureOutdoorParkingSpots(context);
+        EnsureOutdoorParkingSpots(context, locationId);
     }
 
-    private static ParkingSpace[] CreateOutdoorParkingSpots() =>
+    private static ParkingSpace[] CreateOutdoorParkingSpots(Guid locationId) =>
     [
         new ParkingSpace(
             "Parking P1",
             "PARK-P1",
             "P1",
             new Money(8m),
+            locationId,
             level: "Outdoor",
             description: "Outdoor parking spot next to the campus entrance.",
             floorNumber: 0),
@@ -95,6 +132,7 @@ public static class DbInitializer
             "PARK-P2",
             "P2",
             new Money(8m),
+            locationId,
             level: "Outdoor",
             description: "Outdoor parking spot next to the campus entrance.",
             floorNumber: 0),
@@ -103,6 +141,7 @@ public static class DbInitializer
             "PARK-P3",
             "P3",
             new Money(8m),
+            locationId,
             level: "Outdoor",
             description: "Outdoor parking spot next to the campus entrance.",
             floorNumber: 0),
@@ -111,19 +150,20 @@ public static class DbInitializer
             "PARK-P4",
             "P4",
             new Money(8m),
+            locationId,
             level: "Outdoor",
             description: "Outdoor parking spot next to the campus entrance.",
             floorNumber: 0)
     ];
 
-    private static void EnsureOutdoorParkingSpots(ApplicationDbContext context)
+    private static void EnsureOutdoorParkingSpots(ApplicationDbContext context, Guid locationId)
     {
         var existingCodes = context.Spaces
             .OfType<ParkingSpace>()
             .Select(space => space.Code)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var missing = CreateOutdoorParkingSpots()
+        var missing = CreateOutdoorParkingSpots(locationId)
             .Where(spot => !existingCodes.Contains(spot.Code))
             .ToArray();
 

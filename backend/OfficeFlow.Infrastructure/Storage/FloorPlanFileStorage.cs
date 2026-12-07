@@ -22,6 +22,7 @@ public sealed class FloorPlanFileStorage : IFloorPlanFileStorage
     }
 
     public async Task<string> SaveAsync(
+        Guid locationId,
         int floorNumber,
         Stream content,
         string contentType,
@@ -35,7 +36,7 @@ public sealed class FloorPlanFileStorage : IFloorPlanFileStorage
         var absoluteDirectory = Path.Combine(_webRootPath, "uploads", "floor-plans");
         Directory.CreateDirectory(absoluteDirectory);
 
-        var fileName = $"{floorNumber}{extension}";
+        var fileName = $"{locationId:N}-{floorNumber}{extension}";
         var absolutePath = Path.Combine(absoluteDirectory, fileName);
 
         await using (var fileStream = new FileStream(

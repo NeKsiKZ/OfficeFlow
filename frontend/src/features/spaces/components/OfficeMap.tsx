@@ -6,14 +6,20 @@ import {
 import type { FloorMap, FloorMapSpace } from '../floorMapTypes'
 import {
   DEFAULT_CAMPUS_FLOOR,
+  DEFAULT_MAX_FLOOR,
+  DEFAULT_MIN_FLOOR,
+  buildFloorRange,
+  clampFloor,
   formatFloorLabel,
-  type CampusFloor,
 } from '../floors'
 import type { Space } from '../types'
 import { CampusMapCanvas } from './CampusMapCanvas'
 import { FloorSwitcher } from './FloorSwitcher'
 
 interface OfficeMapProps {
+  locationId: string
+  minFloorNumber?: number
+  maxFloorNumber?: number
   spaces: Space[]
   selectedSpace: Space | null
   onSelect: (space: Space | null) => void
@@ -47,16 +53,31 @@ function localInputToIso(value: string): string | null {
 }
 
 export function OfficeMap({
+  locationId,
+  minFloorNumber = DEFAULT_MIN_FLOOR,
+  maxFloorNumber = DEFAULT_MAX_FLOOR,
   spaces,
   selectedSpace,
   onSelect,
 }: OfficeMapProps) {
-  const [floor, setFloor] = useState<CampusFloor>(DEFAULT_CAMPUS_FLOOR)
+  const floors = useMemo(
+    () => buildFloorRange(minFloorNumber, maxFloorNumber),
+    [minFloorNumber, maxFloorNumber],
+  )
+  const [floor, setFloor] = useState(() =>
+    clampFloor(DEFAULT_CAMPUS_FLOOR, minFloorNumber, maxFloorNumber),
+  )
   const [floorMap, setFloorMap] = useState<FloorMap | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [previewFromLocal, setPreviewFromLocal] = useState('')
   const [previewToLocal, setPreviewToLocal] = useState('')
+
+  useEffect(() => {
+    setFloor((current) =>
+      clampFloor(current, minFloorNumber, maxFloorNumber),
+    )
+  }, [minFloorNumber, maxFloorNumber])
 
   const occupiedFloors = useMemo(
     () => [...new Set(spaces.map((space) => space.floorNumber))],
@@ -76,7 +97,12 @@ export function OfficeMap({
 
     async function load() {
       try {
-        const data = await fetchFloorMap(floor, previewFromUtc, previewToUtc)
+        const data = await fetchFloorMap(
+          locationId,
+          floor,
+          previewFromUtc,
+          previewToUtc,
+        )
         if (!cancelled) {
           setFloorMap(data)
         }
@@ -96,9 +122,9 @@ export function OfficeMap({
     return () => {
       cancelled = true
     }
-  }, [floor, previewFromUtc, previewToUtc])
+  }, [locationId, floor, previewFromUtc, previewToUtc])
 
-  function handleFloorChange(next: CampusFloor) {
+  function handleFloorChange(next: number) {
     setFloor(next)
     setFloorMap(null)
     onSelect(null)
@@ -128,6 +154,7 @@ export function OfficeMap({
       zone: null,
       level: null,
       floorNumber: mapSpace.floorNumber,
+      locationId,
     })
   }
 
@@ -144,6 +171,7 @@ export function OfficeMap({
   return (
     <div className="space-y-4">
       <FloorSwitcher
+        floors={floors}
         value={floor}
         onChange={handleFloorChange}
         occupiedFloors={occupiedFloors}

@@ -18,4 +18,7 @@ public sealed record SpaceDto(
     string? Floor,
     string? Zone,
     string? Level,
-    int FloorNumber);
+    int FloorNumber,
+    Guid LocationId,
+    string? LocationName = null,
+    string? LocationCode = null);

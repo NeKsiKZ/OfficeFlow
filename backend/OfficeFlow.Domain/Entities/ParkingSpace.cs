@@ -27,10 +27,11 @@ public sealed class ParkingSpace : Space
         string code,
         string spotNumber,
         Money hourlyRate,
+        Guid locationId,
         string? level = null,
         string? description = null,
         int floorNumber = 0)
-        : this(Guid.NewGuid(), name, code, spotNumber, hourlyRate, level, description, floorNumber)
+        : this(Guid.NewGuid(), name, code, spotNumber, hourlyRate, locationId, level, description, floorNumber)
     {
     }
 
@@ -40,10 +41,11 @@ public sealed class ParkingSpace : Space
         string code,
         string spotNumber,
         Money hourlyRate,
+        Guid locationId,
         string? level = null,
         string? description = null,
         int floorNumber = 0)
-        : base(id, name, code, description, floorNumber)
+        : base(id, name, code, locationId, description, floorNumber)
     {
         SetSpotNumber(spotNumber);
         SetHourlyRate(hourlyRate);

@@ -19,7 +19,12 @@ public abstract class Space : Entity
     public bool IsActive { get; private set; }
 
     /// <summary>
-    /// Campus floor index used by the map (-2 basement … 0 ground … 2 upper).
+    /// Building / site this space belongs to.
+    /// </summary>
+    public Guid LocationId { get; private set; }
+
+    /// <summary>
+    /// Floor index within the location (-2 basement … 0 ground … 2 upper).
     /// </summary>
     public int FloorNumber { get; private set; }
 
@@ -39,15 +44,27 @@ public abstract class Space : Entity
         Guid id,
         string name,
         string code,
+        Guid locationId,
         string? description = null,
         int floorNumber = 0)
         : base(id)
     {
         Rename(name);
         SetCode(code);
+        AssignToLocation(locationId);
         Description = NormalizeOptional(description);
         SetFloorNumber(floorNumber);
         IsActive = true;
+    }
+
+    public void AssignToLocation(Guid locationId)
+    {
+        if (locationId == Guid.Empty)
+        {
+            throw new DomainException("Location is required.");
+        }
+
+        LocationId = locationId;
     }
 
     public void Rename(string name)
