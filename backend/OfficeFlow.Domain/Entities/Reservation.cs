@@ -19,6 +19,9 @@ public sealed class Reservation : Entity
     public DateRange Period { get; private set; } = null!;
     public Money TotalCost { get; private set; } = null!;
     public ReservationStatus Status { get; private set; }
+    public PaymentStatus PaymentStatus { get; private set; }
+    public DateTime PaymentDueAtUtc { get; private set; }
+    public DateTime? PaidAtUtc { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public string? Notes { get; private set; }
 
@@ -75,6 +78,9 @@ public sealed class Reservation : Entity
         CreatedAtUtc = now.Kind == DateTimeKind.Unspecified
             ? DateTime.SpecifyKind(now, DateTimeKind.Utc)
             : now.ToUniversalTime();
+        PaymentStatus = PaymentStatus.Unpaid;
+        PaymentDueAtUtc = PaymentWindowRules.CalculateDueAtUtc(space.Type, CreatedAtUtc);
+        PaidAtUtc = null;
         Notes = NormalizeOptional(notes);
 
         AssignAdditionalServices(additionalServices);
@@ -131,12 +137,7 @@ public sealed class Reservation : Entity
             return false;
         }
 
-        var now = utcNow.Kind switch
-        {
-            DateTimeKind.Unspecified => DateTime.SpecifyKind(utcNow, DateTimeKind.Utc),
-            DateTimeKind.Local => utcNow.ToUniversalTime(),
-            _ => utcNow
-        };
+        var now = NormalizeUtc(utcNow);
 
         if (Period.EndUtc > now)
         {
@@ -146,6 +147,66 @@ public sealed class Reservation : Entity
         Complete();
         return true;
     }
+
+    /// <summary>
+    /// Marks the reservation as paid when still within the payment window.
+    /// </summary>
+    public void MarkPaid(DateTime clockUtc)
+    {
+        if (PaymentStatus == PaymentStatus.Paid)
+        {
+            throw new DomainException("Reservation is already paid.");
+        }
+
+        if (Status is ReservationStatus.Cancelled or ReservationStatus.Completed)
+        {
+            throw new DomainException(
+                $"Reservation in status '{Status}' cannot be paid.");
+        }
+
+        var now = NormalizeUtc(clockUtc);
+        if (now > PaymentDueAtUtc)
+        {
+            throw new DomainException("Payment window has expired.");
+        }
+
+        PaymentStatus = PaymentStatus.Paid;
+        PaidAtUtc = now;
+    }
+
+    /// <summary>
+    /// Cancels an unpaid reservation when the payment deadline has passed.
+    /// </summary>
+    /// <returns>True when the reservation was cancelled.</returns>
+    public bool TryCancelIfPaymentOverdue(DateTime clockUtc)
+    {
+        if (PaymentStatus != PaymentStatus.Unpaid)
+        {
+            return false;
+        }
+
+        if (Status is not (ReservationStatus.Pending or ReservationStatus.Confirmed))
+        {
+            return false;
+        }
+
+        var now = NormalizeUtc(clockUtc);
+        if (now <= PaymentDueAtUtc)
+        {
+            return false;
+        }
+
+        Cancel();
+        return true;
+    }
+
+    private static DateTime NormalizeUtc(DateTime value) =>
+        value.Kind switch
+        {
+            DateTimeKind.Unspecified => DateTime.SpecifyKind(value, DateTimeKind.Utc),
+            DateTimeKind.Local => value.ToUniversalTime(),
+            _ => value
+        };
 
     public void RecalculateCost(Space space)
     {

@@ -6,6 +6,7 @@ using OfficeFlow.Application.Common.Security;
 using OfficeFlow.Application.Reservations.Commands.CancelReservation;
 using OfficeFlow.Application.Reservations.Commands.ConfirmReservation;
 using OfficeFlow.Application.Reservations.Commands.CreateReservation;
+using OfficeFlow.Application.Reservations.Commands.PayReservation;
 using OfficeFlow.Application.Reservations.Dtos;
 using OfficeFlow.Application.Reservations.Queries.GetAllReservations;
 using OfficeFlow.Application.Reservations.Queries.GetReservationsByTenant;
@@ -89,6 +90,27 @@ public sealed class ReservationsController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{id:guid}/pay")]
+    [ProducesResponseType(typeof(ReservationDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<ReservationDto>> Pay(Guid id, CancellationToken cancellationToken)
+    {
+        var role = ResolveActorRole();
+        if (role is null)
+        {
+            return Forbid();
+        }
+
+        var result = await _mediator.Send(
+            new PayReservationCommand(id, role, GetTenantIdFromClaims()),
+            cancellationToken);
+
+        return Ok(result);
+    }
+
     [HttpPost("{id:guid}/cancel")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -97,12 +119,7 @@ public sealed class ReservationsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Cancel(Guid id, CancellationToken cancellationToken)
     {
-        var role = User.IsInRole(Roles.Manager)
-            ? Roles.Manager
-            : User.IsInRole(Roles.Tenant)
-                ? Roles.Tenant
-                : null;
-
+        var role = ResolveActorRole();
         if (role is null)
         {
             return Forbid();
@@ -113,6 +130,21 @@ public sealed class ReservationsController : ControllerBase
             cancellationToken);
 
         return NoContent();
+    }
+
+    private string? ResolveActorRole()
+    {
+        if (User.IsInRole(Roles.Manager))
+        {
+            return Roles.Manager;
+        }
+
+        if (User.IsInRole(Roles.Tenant))
+        {
+            return Roles.Tenant;
+        }
+
+        return null;
     }
 
     private Guid? GetTenantIdFromClaims()

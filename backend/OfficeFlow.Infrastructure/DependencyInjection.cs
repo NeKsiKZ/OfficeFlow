@@ -5,6 +5,7 @@ using OfficeFlow.Application.Common.Interfaces;
 using OfficeFlow.Application.Common.Options;
 using OfficeFlow.Infrastructure.Auth;
 using OfficeFlow.Infrastructure.Background;
+using OfficeFlow.Infrastructure.Payments;
 using OfficeFlow.Infrastructure.Persistence;
 using OfficeFlow.Infrastructure.Repositories;
 using OfficeFlow.Infrastructure.Storage;
@@ -38,7 +39,9 @@ public static class DependencyInjection
         services.AddScoped<ILocationImageFileStorage, LocationImageFileStorage>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
+        services.AddSingleton<IPaymentGateway, MockPaymentGateway>();
         services.AddHostedService<ReservationCompletionService>();
+        services.AddHostedService<ReservationPaymentExpiryService>();
 
         return services;
     }

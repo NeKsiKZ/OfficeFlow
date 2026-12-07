@@ -13,5 +13,8 @@ public sealed record ReservationDto(
     decimal TotalCostAmount,
     string Currency,
     ReservationStatus Status,
+    PaymentStatus PaymentStatus,
+    DateTime PaymentDueAtUtc,
+    DateTime? PaidAtUtc,
     DateTime CreatedAtUtc,
     string? Notes);

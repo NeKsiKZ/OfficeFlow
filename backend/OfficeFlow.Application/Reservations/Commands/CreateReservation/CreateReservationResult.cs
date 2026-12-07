@@ -10,4 +10,7 @@ public sealed record CreateReservationResult(
     DateTime EndTimeUtc,
     decimal TotalCostAmount,
     string Currency,
-    ReservationStatus Status);
+    ReservationStatus Status,
+    PaymentStatus PaymentStatus,
+    DateTime PaymentDueAtUtc,
+    DateTime? PaidAtUtc);

@@ -166,6 +166,15 @@ namespace OfficeFlow.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<DateTime?>("PaidAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("PaymentDueAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PaymentStatus")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("SpaceId")
                         .HasColumnType("uuid");
 
@@ -183,6 +192,8 @@ namespace OfficeFlow.Infrastructure.Persistence.Migrations
                     b.HasIndex("SpaceId");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("PaymentStatus", "PaymentDueAtUtc");
 
                     b.HasIndex("SpaceId", "Status");
 

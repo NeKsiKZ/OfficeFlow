@@ -38,3 +38,10 @@ export async function confirmReservation(id: string): Promise<void> {
 export async function cancelReservation(id: string): Promise<void> {
   await axiosClient.post(`/reservations/${id}/cancel`)
 }
+
+export async function payReservation(id: string): Promise<Reservation> {
+  const response = await axiosClient.post<Reservation>(
+    `/reservations/${id}/pay`,
+  )
+  return response.data
+}

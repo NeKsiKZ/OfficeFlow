@@ -88,6 +88,9 @@ public sealed class CreateReservationCommandHandler
             reservation.Period.EndUtc,
             reservation.TotalCost.Amount,
             reservation.TotalCost.Currency,
-            reservation.Status);
+            reservation.Status,
+            reservation.PaymentStatus,
+            reservation.PaymentDueAtUtc,
+            reservation.PaidAtUtc);
     }
 }

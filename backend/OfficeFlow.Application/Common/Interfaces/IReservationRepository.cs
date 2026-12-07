@@ -27,6 +27,10 @@ public interface IReservationRepository
         DateTime utcNow,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<Reservation>> GetUnpaidPastDueAsync(
+        DateTime utcNow,
+        CancellationToken cancellationToken = default);
+
     Task<bool> ExistsForSpaceAsync(Guid spaceId, CancellationToken cancellationToken = default);
 
     /// <summary>

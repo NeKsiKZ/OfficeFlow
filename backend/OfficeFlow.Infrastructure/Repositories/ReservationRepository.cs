@@ -83,6 +83,21 @@ public sealed class ReservationRepository : IReservationRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Reservation>> GetUnpaidPastDueAsync(
+        DateTime utcNow,
+        CancellationToken cancellationToken = default)
+    {
+        var now = NormalizeUtc(utcNow);
+
+        return await _dbContext.Reservations
+            .Where(reservation =>
+                reservation.PaymentStatus == PaymentStatus.Unpaid &&
+                (reservation.Status == ReservationStatus.Pending ||
+                 reservation.Status == ReservationStatus.Confirmed) &&
+                reservation.PaymentDueAtUtc < now)
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<bool> ExistsForSpaceAsync(Guid spaceId, CancellationToken cancellationToken = default)
     {
         return _dbContext.Reservations

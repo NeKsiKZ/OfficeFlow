@@ -4,6 +4,7 @@ import { PageHeader } from '../../../components/ui/PageHeader'
 import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
 import { fetchLocationById } from '../../locations/locationsApi'
 import type { Location } from '../../locations/types'
+import type { CreateReservationResult } from '../../reservations/types'
 import { useSpaces } from '../hooks/useSpaces'
 import type { SpaceFilters } from '../spacesApi'
 import type { Space } from '../types'
@@ -28,6 +29,11 @@ export function SpacesPage() {
   const [view, setView] = useState<SpacesViewMode>('map')
   const [filters, setFilters] = useState<SpaceFilters>({ locationId })
   const [selectedSpace, setSelectedSpace] = useState<Space | null>(null)
+  const [mapReloadToken, setMapReloadToken] = useState(0)
+  const [mapPreviewRangeUtc, setMapPreviewRangeUtc] = useState<{
+    fromUtc: string
+    toUtc: string
+  } | null>(null)
 
   useEffect(() => {
     setFilters({ locationId })
@@ -93,6 +99,14 @@ export function SpacesPage() {
   function handleViewChange(next: SpacesViewMode) {
     setView(next)
     setSelectedSpace(null)
+  }
+
+  function handleReservationCreated(result: CreateReservationResult) {
+    setMapPreviewRangeUtc({
+      fromUtc: result.startTimeUtc,
+      toUtc: result.endTimeUtc,
+    })
+    setMapReloadToken((token) => token + 1)
   }
 
   if (!locationId) {
@@ -183,6 +197,8 @@ export function SpacesPage() {
                 spaces={spaces}
                 selectedSpace={selectedSpace}
                 onSelect={setSelectedSpace}
+                reloadToken={mapReloadToken}
+                previewRangeUtc={mapPreviewRangeUtc}
               />
             ) : (
               <SpaceList
@@ -198,6 +214,7 @@ export function SpacesPage() {
       <SpaceDetailsPanel
         space={selectedSpace}
         onClose={() => setSelectedSpace(null)}
+        onReservationCreated={handleReservationCreated}
       />
     </section>
   )

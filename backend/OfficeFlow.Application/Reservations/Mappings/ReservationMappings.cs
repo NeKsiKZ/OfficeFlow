@@ -17,6 +17,9 @@ public static class ReservationMappings
             reservation.TotalCost.Amount,
             reservation.TotalCost.Currency,
             reservation.Status,
+            reservation.PaymentStatus,
+            reservation.PaymentDueAtUtc,
+            reservation.PaidAtUtc,
             reservation.CreatedAtUtc,
             reservation.Notes);
 }

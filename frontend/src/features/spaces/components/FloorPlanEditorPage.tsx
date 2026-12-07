@@ -6,7 +6,6 @@ import {
   useState,
   type FormEvent,
   type PointerEvent as ReactPointerEvent,
-  type WheelEvent as ReactWheelEvent,
 } from 'react'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
@@ -50,7 +49,7 @@ import {
   type SpaceType as SpaceTypeValue,
 } from '../types'
 
-type EditorTool = 'draw' | 'select' | 'pan'
+type EditorTool = 'draw' | 'select'
 
 interface SpaceClipboard {
   name: string
@@ -485,7 +484,7 @@ export function FloorPlanEditorPage() {
     const { width, height } = sizeRef.current
     const screen = pointerToScreen(event)
     const wantPan =
-      tool === 'pan' || event.button === 1 || event.altKey || event.button === 2
+      event.button === 1 || event.altKey || event.button === 2
 
     if (wantPan) {
       event.preventDefault()
@@ -513,11 +512,19 @@ export function FloorPlanEditorPage() {
       setCursorPreview(null)
 
       if (!hit) {
+        // Empty drag pans; click clears selection.
         setSelectedSpaceId(null)
+        panDragRef.current = {
+          startX: screen.x,
+          startY: screen.y,
+          panX: view.panX,
+          panY: view.panY,
+        }
+        event.currentTarget.setPointerCapture(event.pointerId)
         return
       }
 
-      // Select + move: clicking a zone selects it; dragging repositions it.
+      // Hit: select + drag to move the zone.
       setSelectedSpaceId(hit.id)
       moveDragRef.current = {
         spaceId: hit.id,
@@ -678,18 +685,31 @@ export function FloorPlanEditorPage() {
     }
   }
 
-  function handleWheel(event: ReactWheelEvent<HTMLCanvasElement>) {
-    event.preventDefault()
+  // React's onWheel is passive — attach a non-passive listener so the page
+  // does not scroll while zooming the floor plan.
+  useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) {
       return
     }
-    const rect = canvas.getBoundingClientRect()
-    const screenX = event.clientX - rect.left
-    const screenY = event.clientY - rect.top
-    const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12
-    setView((current) => zoomAtScreenPoint(current, screenX, screenY, factor))
-  }
+
+    function onWheel(event: WheelEvent) {
+      event.preventDefault()
+      event.stopPropagation()
+      const target = canvasRef.current
+      if (!target) {
+        return
+      }
+      const rect = target.getBoundingClientRect()
+      const screenX = event.clientX - rect.left
+      const screenY = event.clientY - rect.top
+      const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12
+      setView((current) => zoomAtScreenPoint(current, screenX, screenY, factor))
+    }
+
+    canvas.addEventListener('wheel', onWheel, { passive: false })
+    return () => canvas.removeEventListener('wheel', onWheel)
+  }, [])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -1051,16 +1071,13 @@ export function FloorPlanEditorPage() {
     }
   }
 
-  const cursor =
-    tool === 'pan' || panDragRef.current
-      ? 'grab'
-      : moveDragRef.current
-        ? 'move'
-        : tool === 'draw'
-          ? 'crosshair'
-          : tool === 'select'
-            ? 'default'
-            : 'pointer'
+  const cursor = panDragRef.current
+    ? 'grabbing'
+    : moveDragRef.current
+      ? 'move'
+      : tool === 'draw'
+        ? 'crosshair'
+        : 'default'
 
   return (
     <div className="space-y-5">
@@ -1088,19 +1105,38 @@ export function FloorPlanEditorPage() {
         </select>
       </label>
 
-      <div className="of-grid-frame grid-cols-1 lg:grid-cols-[1fr_20rem]">
-        <div className="of-grid-cell space-y-3 p-4">
+      <div className="of-grid-frame grid-cols-1 lg:grid-cols-[minmax(0,1fr)_17rem]">
+        <div className="of-grid-cell min-w-0 space-y-3 p-4">
           <div className="flex flex-wrap items-center gap-2">
-            {floorOptions.map((value) => (
-              <button
-                key={value}
-                type="button"
-                className={floor === value ? 'of-btn-primary' : 'of-btn-ghost'}
-                onClick={() => setFloor(value)}
-              >
-                {formatFloorLabel(value)}
-              </button>
-            ))}
+            <div
+              className="flex flex-wrap items-stretch border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)]"
+              role="group"
+              aria-label="Floor selection"
+            >
+              {floorOptions.map((value, index) => {
+                const isActive = floor === value
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setFloor(value)}
+                    aria-pressed={isActive}
+                    title={formatFloorLabel(value)}
+                    className={[
+                      'of-btn min-w-[2.25rem] justify-center border-0 px-2.5 py-2.5 text-center text-[0.75rem] tabular-nums tracking-normal',
+                      index > 0
+                        ? 'border-l border-[color:var(--of-separator)]'
+                        : '',
+                      isActive
+                        ? 'bg-brand-600 text-[color:var(--of-on-brand)]'
+                        : 'text-ink-500',
+                    ].join(' ')}
+                  >
+                    {value === 0 ? 'G' : value}
+                  </button>
+                )
+              })}
+            </div>
             <label className="of-btn-secondary cursor-pointer">
               Upload PNG/JPG/PDF
               <input
@@ -1125,15 +1161,9 @@ export function FloorPlanEditorPage() {
               type="button"
               className={tool === 'select' ? 'of-btn-accent' : 'of-btn-ghost'}
               onClick={() => setTool('select')}
+              title="Select zone · drag empty area to pan"
             >
               Select
-            </button>
-            <button
-              type="button"
-              className={tool === 'pan' ? 'of-btn-accent' : 'of-btn-ghost'}
-              onClick={() => setTool('pan')}
-            >
-              Pan
             </button>
             <button
               type="button"
@@ -1209,19 +1239,22 @@ export function FloorPlanEditorPage() {
           </div>
 
           <p className="of-caption">
-            Select = click to select, drag to move · Shift = axis lock · Wheel =
-            zoom · Pan / Alt+drag = pan · Ctrl+C/V = copy/paste · Ctrl+Z = undo ·
-            Del/Backspace = remove · Ctrl+0 = reset view.
+            Select = click zone / drag to move · empty drag = pan · Shift = axis
+            lock · Wheel = zoom · Alt / middle / right-drag = pan · Ctrl+C/V =
+            copy/paste · Ctrl+Z = undo · Del = remove · Ctrl+0 = reset view.
           </p>
 
           {loading ? <LoadingBlock label="Loading floor plan…" /> : null}
           {error ? <StatusBlock tone="error">{error}</StatusBlock> : null}
 
-          <div ref={containerRef} className="relative aspect-[16/10] w-full">
-            <div className="absolute inset-0 border border-[color:var(--of-separator)]">
+          <div
+            ref={containerRef}
+            className="relative aspect-[16/10] w-full overscroll-none"
+          >
+            <div className="absolute inset-0 border border-[color:var(--of-separator)] overscroll-none">
               <canvas
                 ref={canvasRef}
-                className="block h-full w-full touch-manipulation"
+                className="block h-full w-full touch-manipulation overscroll-none"
                 style={{
                   cursor,
                   touchAction: 'none',
@@ -1231,7 +1264,6 @@ export function FloorPlanEditorPage() {
                 onPointerMove={handleCanvasPointerMove}
                 onPointerUp={handleCanvasPointerUp}
                 onPointerCancel={handleCanvasPointerUp}
-                onWheel={handleWheel}
               />
             </div>
             <span className="of-caption pointer-events-none absolute bottom-2 right-2 bg-[color:var(--of-bg)] px-2 py-1 border border-[color:var(--of-separator)]">
@@ -1260,34 +1292,46 @@ export function FloorPlanEditorPage() {
           </div>
         </div>
 
-        <aside className="of-grid-cell of-drawer space-y-4 p-4">
+        <aside className="of-grid-cell flex min-w-0 flex-col gap-3 p-3">
           {pendingPolygon ? (
-            <div className="space-y-4">
-              <p className="font-display text-lg font-semibold">Assign zone</p>
-              <div className="flex gap-2">
+            <>
+              <div className="flex items-center justify-between gap-2 border-b border-[color:var(--of-separator-soft)] pb-2">
+                <p className="font-mono text-[0.625rem] uppercase tracking-[0.16em] text-brand-600">
+                  Assign zone
+                </p>
+                <span className="of-stamp">{pendingPolygon.length} PTS</span>
+              </div>
+
+              <div className="of-grid-frame grid grid-cols-2">
                 <button
                   type="button"
-                  className={
-                    bindMode === 'create' ? 'of-btn-primary' : 'of-btn-ghost'
-                  }
+                  className={[
+                    'of-grid-cell px-2 py-2 font-mono text-[0.625rem] uppercase tracking-[0.12em]',
+                    bindMode === 'create'
+                      ? 'bg-brand-600 text-[color:var(--of-on-brand)]'
+                      : 'bg-[color:var(--of-bg-solid)] text-ink-500',
+                  ].join(' ')}
                   onClick={() => setBindMode('create')}
                 >
                   Create
                 </button>
                 <button
                   type="button"
-                  className={
-                    bindMode === 'link' ? 'of-btn-primary' : 'of-btn-ghost'
-                  }
+                  className={[
+                    'of-grid-cell px-2 py-2 font-mono text-[0.625rem] uppercase tracking-[0.12em]',
+                    bindMode === 'link'
+                      ? 'bg-brand-600 text-[color:var(--of-on-brand)]'
+                      : 'bg-[color:var(--of-bg-solid)] text-ink-500',
+                  ].join(' ')}
                   onClick={() => setBindMode('link')}
                 >
-                  Link existing
+                  Link
                 </button>
               </div>
 
               {bindMode === 'create' ? (
                 <form
-                  className="space-y-3"
+                  className="flex flex-col gap-2"
                   onSubmit={(e) => void handleBindCreate(e)}
                 >
                   <SpaceFields
@@ -1307,7 +1351,7 @@ export function FloorPlanEditorPage() {
                   />
                   <button
                     type="submit"
-                    className="of-btn-accent w-full"
+                    className="of-btn-accent w-full py-2"
                     disabled={busy}
                   >
                     Create & bind
@@ -1315,13 +1359,13 @@ export function FloorPlanEditorPage() {
                 </form>
               ) : (
                 <form
-                  className="space-y-3"
+                  className="flex flex-col gap-2"
                   onSubmit={(e) => void handleBindLink(e)}
                 >
-                  <label className="block space-y-1.5">
-                    <span className="of-label">Existing space on this floor</span>
+                  <label className="block space-y-1">
+                    <span className="of-label">Unmapped space</span>
                     <select
-                      className="of-field"
+                      className="of-field py-2"
                       value={linkSpaceId}
                       onChange={(e) => setLinkSpaceId(e.target.value)}
                       required
@@ -1336,12 +1380,12 @@ export function FloorPlanEditorPage() {
                   </label>
                   {linkableSpaces.length === 0 ? (
                     <p className="of-caption">
-                      No unmapped spaces on this floor. Create one instead.
+                      None on this floor — switch to Create.
                     </p>
                   ) : null}
                   <button
                     type="submit"
-                    className="of-btn-accent w-full"
+                    className="of-btn-accent w-full py-2"
                     disabled={busy || !linkSpaceId}
                   >
                     Link polygon
@@ -1351,21 +1395,30 @@ export function FloorPlanEditorPage() {
 
               <button
                 type="button"
-                className="of-btn-ghost w-full"
+                className="of-btn-ghost w-full py-2"
                 onClick={() => setPendingPolygon(null)}
               >
-                Discard polygon
+                Discard
               </button>
-            </div>
+            </>
           ) : selectedSpace ? (
-            <div className="space-y-4">
-              <p className="font-display text-lg font-semibold">Edit space</p>
-              <p className="of-caption">
-                {getSpaceTypeLabel(selectedSpace.type)} on{' '}
-                {formatFloorLabel(floor)}
-              </p>
+            <>
+              <div className="flex items-start justify-between gap-2 border-b border-[color:var(--of-separator-soft)] pb-2">
+                <div className="min-w-0">
+                  <p className="font-mono text-[0.625rem] uppercase tracking-[0.16em] text-brand-600">
+                    Edit · {getSpaceTypeLabel(selectedSpace.type)}
+                  </p>
+                  <p className="mt-0.5 truncate font-display text-sm font-semibold tracking-[-0.02em] text-ink-900">
+                    {selectedSpace.name}
+                  </p>
+                </div>
+                <span className="of-stamp shrink-0">
+                  F{floor}
+                </span>
+              </div>
+
               <form
-                className="space-y-3"
+                className="flex flex-col gap-2"
                 onSubmit={(e) => void handleUpdateSelected(e)}
               >
                 <SpaceFields
@@ -1383,33 +1436,44 @@ export function FloorPlanEditorPage() {
                   spotNumber={spotNumber}
                   setSpotNumber={setSpotNumber}
                 />
-                <button
-                  type="submit"
-                  className="of-btn-accent w-full"
-                  disabled={busy}
-                >
-                  Save changes
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="submit"
+                    className="of-btn-accent w-full py-2"
+                    disabled={busy}
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    className="of-btn-secondary w-full py-2"
+                    disabled={busy}
+                    onClick={() => handleCopySelected()}
+                  >
+                    Copy
+                  </button>
+                </div>
               </form>
-              <button
-                type="button"
-                className="of-btn-secondary w-full"
-                disabled={busy}
-                onClick={() => handleCopySelected()}
-              >
-                Copy (Ctrl+C)
-              </button>
               <p className="of-caption">
-                Drag the selected zone on the map to move it.
+                Drag zone to move · Shift locks axis.
               </p>
-            </div>
+            </>
           ) : (
-            <div className="space-y-2">
-              <p className="font-display text-lg font-semibold">Side panel</p>
-              <p className="of-caption">
-                Draw and close a polygon to create/link a space, or select an
-                existing zone to edit or copy it.
-              </p>
+            <div className="flex flex-1 flex-col gap-3">
+              <div className="border-b border-[color:var(--of-separator-soft)] pb-2">
+                <p className="font-mono text-[0.625rem] uppercase tracking-[0.16em] text-brand-600">
+                  Inspector
+                </p>
+                <p className="mt-1 font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-[color:var(--of-ink-secondary)]">
+                  {tool} · {formatFloorLabel(floor)}
+                </p>
+              </div>
+
+              <ol className="space-y-1.5 font-mono text-[0.625rem] uppercase tracking-[0.1em] text-[color:var(--of-ink-secondary)]">
+                <li>1. Draw → close polygon</li>
+                <li>2. Create or link space</li>
+                <li>3. Select zone to edit</li>
+              </ol>
             </div>
           )}
         </aside>
@@ -1448,20 +1512,20 @@ function SpaceFields({
   setSpotNumber: (value: string) => void
 }) {
   return (
-    <>
-      <label className="block space-y-1.5">
+    <div className="grid grid-cols-2 gap-2">
+      <label className="col-span-2 block space-y-1">
         <span className="of-label">Name</span>
         <input
-          className="of-field"
+          className="of-field py-2"
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
         />
       </label>
-      <label className="block space-y-1.5">
+      <label className="block space-y-1">
         <span className="of-label">Type</span>
         <select
-          className="of-field"
+          className="of-field py-2"
           value={type}
           disabled={typeLocked}
           onChange={(e) => setType(Number(e.target.value) as SpaceTypeValue)}
@@ -1471,12 +1535,12 @@ function SpaceFields({
           <option value={SpaceType.ParkingSpace}>Parking</option>
         </select>
       </label>
-      <label className="block space-y-1.5">
+      <label className="block space-y-1">
         <span className="of-label">
-          Price ({type === SpaceType.Room ? 'PLN / month' : 'PLN / hour'})
+          {type === SpaceType.Room ? 'PLN/mo' : 'PLN/h'}
         </span>
         <input
-          className="of-field"
+          className="of-field py-2"
           type="number"
           min="0.01"
           step="0.01"
@@ -1487,10 +1551,10 @@ function SpaceFields({
       </label>
       {type === SpaceType.Room ? (
         <>
-          <label className="block space-y-1.5">
+          <label className="block space-y-1">
             <span className="of-label">Area m²</span>
             <input
-              className="of-field"
+              className="of-field py-2"
               type="number"
               min="1"
               step="0.01"
@@ -1498,10 +1562,10 @@ function SpaceFields({
               onChange={(e) => setArea(e.target.value)}
             />
           </label>
-          <label className="block space-y-1.5">
-            <span className="of-label">Capacity</span>
+          <label className="block space-y-1">
+            <span className="of-label">Seats</span>
             <input
-              className="of-field"
+              className="of-field py-2"
               type="number"
               min="1"
               value={capacity}
@@ -1511,15 +1575,15 @@ function SpaceFields({
         </>
       ) : null}
       {type === SpaceType.ParkingSpace ? (
-        <label className="block space-y-1.5">
-          <span className="of-label">Spot number</span>
+        <label className="col-span-2 block space-y-1">
+          <span className="of-label">Spot #</span>
           <input
-            className="of-field"
+            className="of-field py-2"
             value={spotNumber}
             onChange={(e) => setSpotNumber(e.target.value)}
           />
         </label>
       ) : null}
-    </>
+    </div>
   )
 }

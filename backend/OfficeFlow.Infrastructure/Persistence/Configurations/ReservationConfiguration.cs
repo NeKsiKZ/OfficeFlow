@@ -24,6 +24,14 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
         builder.Property(reservation => reservation.Status)
             .IsRequired();
 
+        builder.Property(reservation => reservation.PaymentStatus)
+            .IsRequired();
+
+        builder.Property(reservation => reservation.PaymentDueAtUtc)
+            .IsRequired();
+
+        builder.Property(reservation => reservation.PaidAtUtc);
+
         builder.Property(reservation => reservation.CreatedAtUtc)
             .IsRequired();
 
@@ -82,5 +90,6 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
         builder.HasIndex(reservation => reservation.TenantId);
         builder.HasIndex(reservation => reservation.SpaceId);
         builder.HasIndex(reservation => new { reservation.SpaceId, reservation.Status });
+        builder.HasIndex(reservation => new { reservation.PaymentStatus, reservation.PaymentDueAtUtc });
     }
 }

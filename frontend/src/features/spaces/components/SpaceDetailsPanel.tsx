@@ -15,7 +15,18 @@ import {
   validateHourlyPeriod,
   validateMonthlyPeriod,
 } from '../../reservations/period'
+import {
+  MockPaymentCard,
+  toMockPaymentTarget,
+} from '../../reservations/components/MockPaymentCard'
 import { createReservation } from '../../reservations/reservationsApi'
+import {
+  canPayReservation,
+  PaymentStatus,
+  type CreateReservationResult,
+  type Reservation,
+  type ReservationStatus,
+} from '../../reservations/types'
 import { fetchServices } from '../../services/servicesApi'
 import {
   formatServicePrice,
@@ -27,9 +38,35 @@ import { getTenantDisplayName, type Tenant } from '../../tenants/types'
 import { formatFloorLabel } from '../floors'
 import { formatSpaceRate, getSpaceTypeLabel, type Space } from '../types'
 
+function normalizeCreateResult(
+  raw: CreateReservationResult & Record<string, unknown>,
+): CreateReservationResult {
+  const reservationId =
+    raw.reservationId ??
+    (typeof raw.ReservationId === 'string' ? raw.ReservationId : undefined)
+  const paymentStatusRaw =
+    raw.paymentStatus ?? raw.PaymentStatus ?? PaymentStatus.Unpaid
+  const paymentDueAtUtc =
+    raw.paymentDueAtUtc ??
+    (typeof raw.PaymentDueAtUtc === 'string' ? raw.PaymentDueAtUtc : undefined)
+  const paidAtUtc =
+    raw.paidAtUtc ??
+    (typeof raw.PaidAtUtc === 'string' ? raw.PaidAtUtc : null) ??
+    null
+
+  return {
+    ...raw,
+    reservationId: reservationId ?? raw.reservationId,
+    paymentStatus: Number(paymentStatusRaw) as PaymentStatus,
+    paymentDueAtUtc: paymentDueAtUtc ?? new Date().toISOString(),
+    paidAtUtc: paidAtUtc as string | null,
+  }
+}
+
 interface SpaceDetailsPanelProps {
   space: Space | null
   onClose: () => void
+  onReservationCreated?: (result: CreateReservationResult) => void
 }
 
 type PanelMode = 'details' | 'form'
@@ -62,7 +99,11 @@ function getApiErrorMessage(error: unknown): string {
   return 'Reservation could not be created.'
 }
 
-export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
+export function SpaceDetailsPanel({
+  space,
+  onClose,
+  onReservationCreated,
+}: SpaceDetailsPanelProps) {
   const isOpen = space != null
   const monthly = space ? isMonthlySpace(space) : false
 
@@ -82,6 +123,12 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [createdReservation, setCreatedReservation] =
+    useState<CreateReservationResult | null>(null)
+  const [showPaymentCard, setShowPaymentCard] = useState(false)
+  const [paySuccessMessage, setPaySuccessMessage] = useState<string | null>(
+    null,
+  )
 
   useEffect(() => {
     setMode('details')
@@ -93,6 +140,9 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
     setSelectedServiceIds([])
     setSubmitError(null)
     setSuccessMessage(null)
+    setCreatedReservation(null)
+    setShowPaymentCard(false)
+    setPaySuccessMessage(null)
     setTenantsError(null)
     setServicesError(null)
   }, [space?.id])
@@ -236,15 +286,20 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
         endIso = new Date(endTime).toISOString()
       }
 
-      await createReservation({
-        spaceId: space.id,
-        tenantId,
-        startTime: startIso,
-        endTime: endIso,
-        serviceIds: selectedServiceIds,
-      })
+      const created = normalizeCreateResult(
+        (await createReservation({
+          spaceId: space.id,
+          tenantId,
+          startTime: startIso,
+          endTime: endIso,
+          serviceIds: selectedServiceIds,
+        })) as CreateReservationResult & Record<string, unknown>,
+      )
 
-      setSuccessMessage('Rezerwacja utworzona pomyślnie')
+      setCreatedReservation(created)
+      setShowPaymentCard(false)
+      setPaySuccessMessage(null)
+      setSuccessMessage('Reservation created. Pay now to secure the booking.')
       setMode('details')
       setTenantId('')
       setSelectedServiceIds([])
@@ -252,6 +307,7 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
       setEndTime(defaultHourlyEndValue())
       setRoomStartDate(defaultRoomStartDateValue())
       setMonthCount(1)
+      onReservationCreated?.(created)
     } catch (error) {
       setSubmitError(getApiErrorMessage(error))
     } finally {
@@ -259,10 +315,30 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
     }
   }
 
+  function handlePaymentPaid(paid: Reservation) {
+    if (!createdReservation) {
+      return
+    }
+
+    setCreatedReservation({
+      ...createdReservation,
+      paymentStatus: paid.paymentStatus,
+      paymentDueAtUtc: paid.paymentDueAtUtc,
+      paidAtUtc: paid.paidAtUtc,
+      status: paid.status,
+    })
+    setPaySuccessMessage('Payment completed successfully.')
+    setSuccessMessage('Reservation created and paid.')
+    setShowPaymentCard(false)
+  }
+
   function handleClose() {
     setMode('details')
     setSuccessMessage(null)
     setSubmitError(null)
+    setCreatedReservation(null)
+    setShowPaymentCard(false)
+    setPaySuccessMessage(null)
     onClose()
   }
 
@@ -311,6 +387,37 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
             {successMessage ? (
               <div className="of-alert-success" role="status">
                 {successMessage}
+              </div>
+            ) : null}
+
+            {createdReservation &&
+            canPayReservation({
+              status: createdReservation.status as ReservationStatus,
+              paymentStatus: createdReservation.paymentStatus,
+              paymentDueAtUtc: createdReservation.paymentDueAtUtc,
+            }) ? (
+              <div className="of-grid-frame grid-cols-1">
+                <div className="of-grid-cell space-y-2 p-4">
+                  <p className="of-caption">
+                    Payment due by{' '}
+                    <span className="of-ledger-num text-ink-900">
+                      {new Intl.DateTimeFormat(undefined, {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      }).format(new Date(createdReservation.paymentDueAtUtc))}
+                    </span>
+                  </p>
+                  <p className="font-mono text-base font-semibold tracking-[-0.01em] text-brand-600">
+                    {createdReservation.totalCostAmount.toFixed(2)}{' '}
+                    {createdReservation.currency}
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
+            {paySuccessMessage ? (
+              <div className="of-alert-success" role="status">
+                {paySuccessMessage}
               </div>
             ) : null}
 
@@ -569,13 +676,52 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
           </div>
 
           <div className="space-y-2 border-t border-[color:var(--of-separator)] px-5 py-4">
-            {mode === 'details' ? (
+            {mode === 'details' &&
+            createdReservation &&
+            canPayReservation({
+              status: createdReservation.status as ReservationStatus,
+              paymentStatus: createdReservation.paymentStatus,
+              paymentDueAtUtc: createdReservation.paymentDueAtUtc,
+            }) ? (
+              <>
+                <button
+                  type="button"
+                  className="of-btn-accent w-full py-3.5"
+                  disabled={!createdReservation.reservationId}
+                  onClick={() => setShowPaymentCard(true)}
+                >
+                  {`Pay now · ${createdReservation.totalCostAmount.toFixed(2)} ${createdReservation.currency}`}
+                </button>
+                <p className="of-caption text-center">
+                  Due by{' '}
+                  {new Intl.DateTimeFormat(undefined, {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  }).format(new Date(createdReservation.paymentDueAtUtc))}
+                </p>
+                <button
+                  type="button"
+                  disabled={!space.isActive}
+                  onClick={() => {
+                    setSuccessMessage(null)
+                    setSubmitError(null)
+                    setMode('form')
+                  }}
+                  className="of-btn-secondary w-full"
+                >
+                  Reserve another
+                </button>
+              </>
+            ) : mode === 'details' ? (
               <button
                 type="button"
                 disabled={!space.isActive}
                 onClick={() => {
                   setSuccessMessage(null)
                   setSubmitError(null)
+                  setCreatedReservation(null)
+                  setShowPaymentCard(false)
+                  setPaySuccessMessage(null)
                   setMode('form')
                 }}
                 className="of-btn-accent w-full py-3.5"
@@ -612,6 +758,20 @@ export function SpaceDetailsPanel({ space, onClose }: SpaceDetailsPanelProps) {
           </div>
         </>
       </aside>
+
+      {showPaymentCard && createdReservation ? (
+        <MockPaymentCard
+          target={toMockPaymentTarget({
+            reservationId: createdReservation.reservationId,
+            spaceName: space.name,
+            totalCostAmount: createdReservation.totalCostAmount,
+            currency: createdReservation.currency,
+            paymentDueAtUtc: createdReservation.paymentDueAtUtc,
+          })}
+          onClose={() => setShowPaymentCard(false)}
+          onPaid={handlePaymentPaid}
+        />
+      ) : null}
     </>
   )
 }

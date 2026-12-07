@@ -23,6 +23,10 @@ interface OfficeMapProps {
   spaces: Space[]
   selectedSpace: Space | null
   onSelect: (space: Space | null) => void
+  /** Bump to force refetch (e.g. after creating a reservation). */
+  reloadToken?: number
+  /** When set, map preview window follows this UTC range. */
+  previewRangeUtc?: { fromUtc: string; toUtc: string } | null
 }
 
 function toLocalInputValue(iso: string | null): string {
@@ -59,6 +63,8 @@ export function OfficeMap({
   spaces,
   selectedSpace,
   onSelect,
+  reloadToken = 0,
+  previewRangeUtc = null,
 }: OfficeMapProps) {
   const floors = useMemo(
     () => buildFloorRange(minFloorNumber, maxFloorNumber),
@@ -78,6 +84,15 @@ export function OfficeMap({
       clampFloor(current, minFloorNumber, maxFloorNumber),
     )
   }, [minFloorNumber, maxFloorNumber])
+
+  useEffect(() => {
+    if (!previewRangeUtc) {
+      return
+    }
+
+    setPreviewFromLocal(toLocalInputValue(previewRangeUtc.fromUtc))
+    setPreviewToLocal(toLocalInputValue(previewRangeUtc.toUtc))
+  }, [previewRangeUtc])
 
   const occupiedFloors = useMemo(
     () => [...new Set(spaces.map((space) => space.floorNumber))],
@@ -122,7 +137,7 @@ export function OfficeMap({
     return () => {
       cancelled = true
     }
-  }, [locationId, floor, previewFromUtc, previewToUtc])
+  }, [locationId, floor, previewFromUtc, previewToUtc, reloadToken])
 
   function handleFloorChange(next: number) {
     setFloor(next)

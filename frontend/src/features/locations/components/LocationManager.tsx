@@ -52,6 +52,7 @@ export function LocationManager() {
   const [minFloor, setMinFloor] = useState(String(DEFAULT_MIN_FLOOR))
   const [maxFloor, setMaxFloor] = useState(String(DEFAULT_MAX_FLOOR))
   const [autoConfirm, setAutoConfirm] = useState(false)
+  const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -68,7 +69,21 @@ export function LocationManager() {
     setMaxFloor(String(DEFAULT_MAX_FLOOR))
     setAutoConfirm(false)
     setEditingId(null)
+    setIsFormOpen(false)
     setFormError(null)
+  }
+
+  function openCreateForm() {
+    setEditingId(null)
+    setName('')
+    setCode('')
+    setAddress('')
+    setDescription('')
+    setMinFloor(String(DEFAULT_MIN_FLOOR))
+    setMaxFloor(String(DEFAULT_MAX_FLOOR))
+    setAutoConfirm(false)
+    setFormError(null)
+    setIsFormOpen(true)
   }
 
   function startEdit(location: Location) {
@@ -81,6 +96,7 @@ export function LocationManager() {
     setMaxFloor(String(location.maxFloorNumber))
     setAutoConfirm(location.autoConfirmReservations)
     setFormError(null)
+    setIsFormOpen(true)
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -230,12 +246,28 @@ export function LocationManager() {
         title="Manage locations"
         description="Configure buildings: floor range, auto-confirm reservations, and site details."
         action={
-          <Link to="/" className="of-btn-ghost">
-            ← Locations
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/" className="of-btn-ghost">
+              ← Locations
+            </Link>
+            <button
+              type="button"
+              className={isFormOpen && !editingId ? 'of-btn-secondary' : 'of-btn-primary'}
+              onClick={() => {
+                if (isFormOpen && !editingId) {
+                  resetForm()
+                } else {
+                  openCreateForm()
+                }
+              }}
+            >
+              {isFormOpen && !editingId ? 'Cancel' : 'Add location'}
+            </button>
+          </div>
         }
       />
 
+      {isFormOpen ? (
       <div className="of-enter-delayed pt-6">
         <form
           onSubmit={handleSubmit}
@@ -340,11 +372,20 @@ export function LocationManager() {
                 >
                   Cancel edit
                 </button>
-              ) : null}
+              ) : (
+                <button
+                  type="button"
+                  className="of-btn-ghost"
+                  onClick={resetForm}
+                >
+                  Cancel
+                </button>
+              )}
             </div>
           </div>
         </form>
       </div>
+      ) : null}
 
       <div className="pt-8">
         {actionError ? (
