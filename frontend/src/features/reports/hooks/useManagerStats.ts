@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import i18n from '../../../i18n/i18n'
 import { fetchManagerStats } from '../reportsApi'
 import type { ManagerStats, ManagerStatsFilters } from '../types'
 
@@ -7,7 +8,7 @@ function getErrorMessage(error: unknown): string {
     return error.message
   }
 
-  return 'Could not load manager statistics.'
+  return i18n.t('ledger.loadError')
 }
 
 export function useManagerStats(filters: ManagerStatsFilters = {}) {

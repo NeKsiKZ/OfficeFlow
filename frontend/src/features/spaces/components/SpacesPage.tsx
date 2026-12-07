@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams } from 'react-router-dom'
+import { resolveLocalized } from '../../../i18n/localizedContent'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
 import { fetchLocationById } from '../../locations/locationsApi'
@@ -18,6 +20,7 @@ import {
 } from './SpacesViewSwitcher'
 
 export function SpacesPage() {
+  const { t, i18n } = useTranslation()
   const { locationId = '' } = useParams<{ locationId: string }>()
   const routeLocation = useLocation()
   const selectedSpaceIdFromNav = (
@@ -53,7 +56,7 @@ export function SpacesPage() {
       } catch {
         if (active) {
           setLocation(null)
-          setLocationError('Could not load this location.')
+          setLocationError(t('spaces.locationLoadFailed'))
         }
       }
     }
@@ -65,7 +68,7 @@ export function SpacesPage() {
     return () => {
       active = false
     }
-  }, [locationId])
+  }, [locationId, t])
 
   const scopedFilters = useMemo(
     () => ({ ...filters, locationId }),
@@ -111,8 +114,8 @@ export function SpacesPage() {
 
   if (!locationId) {
     return (
-      <StatusBlock tone="error" title="Missing location">
-        Choose a building from the locations list.
+      <StatusBlock tone="error" title={t('spaces.missingLocationTitle')}>
+        {t('spaces.missingLocationBody')}
       </StatusBlock>
     )
   }
@@ -121,18 +124,22 @@ export function SpacesPage() {
     <section className="space-y-0">
       <PageHeader
         index="[ PLAN / 01 ]"
-        title={location?.name ?? 'Space catalog'}
+        title={
+          location
+            ? resolveLocalized(location.nameEn, location.namePl, i18n.language)
+            : t('spaces.catalogTitle')
+        }
         description={
           location
-            ? `${location.code}${location.address ? ` · ${location.address}` : ''} · floors ${location.minFloorNumber}…${location.maxFloorNumber}${location.autoConfirmReservations ? ' · auto-confirm ON' : ''}`
+            ? `${location.code}${location.address ? ` · ${location.address}` : ''} · ${t('spaces.floorsMeta', { min: location.minFloorNumber, max: location.maxFloorNumber })}${location.autoConfirmReservations ? t('spaces.autoConfirmOn') : ''}`
             : view === 'map'
-              ? 'CAD floor plan. Select a desk, room, or parking bay — details open in the right drawer.'
-              : 'Catalog sheets with sector code, rate, capacity, and availability stamps.'
+              ? t('spaces.catalogMapDescription')
+              : t('spaces.catalogListDescription')
         }
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Link to="/" className="of-btn-ghost">
-              ← Locations
+              {t('spaces.backToLocations')}
             </Link>
             <SpacesViewSwitcher value={view} onChange={handleViewChange} />
           </div>
@@ -141,7 +148,7 @@ export function SpacesPage() {
 
       {locationError ? (
         <div className="pt-6">
-          <StatusBlock tone="error" title="Location unavailable">
+          <StatusBlock tone="error" title={t('spaces.locationUnavailable')}>
             {locationError}
           </StatusBlock>
         </div>
@@ -158,7 +165,7 @@ export function SpacesPage() {
         {isLoading ? (
           <LoadingBlock
             label={
-              view === 'map' ? 'Loading office map...' : 'Loading spaces...'
+              view === 'map' ? t('spaces.loadingMap') : t('spaces.loadingSpaces')
             }
           />
         ) : null}
@@ -166,10 +173,10 @@ export function SpacesPage() {
         {error ? (
           <StatusBlock
             tone="error"
-            title="Could not load spaces"
+            title={t('spaces.loadErrorTitle')}
             action={
               <button type="button" onClick={refetch} className="of-btn-primary">
-                Try again
+                {t('common.tryAgain')}
               </button>
             }
           >
@@ -178,13 +185,11 @@ export function SpacesPage() {
         ) : null}
 
         {!isLoading && !error && view === 'map' && spaces.length === 0 ? (
-          <StatusBlock>No spaces match the selected filters.</StatusBlock>
+          <StatusBlock>{t('spaces.noMatchFilters')}</StatusBlock>
         ) : null}
 
         {!isLoading && !error && view === 'list' && listSpaces.length === 0 ? (
-          <StatusBlock>
-            No available spaces match the selected filters.
-          </StatusBlock>
+          <StatusBlock>{t('spaces.noAvailableMatchFilters')}</StatusBlock>
         ) : null}
 
         {showWorkspace ? (

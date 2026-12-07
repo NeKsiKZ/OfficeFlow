@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { SpaceType } from '../../spaces/types'
 import type { ServiceFilters } from '../filterServices'
 
@@ -10,13 +11,15 @@ export function ServiceFilterBar({
   filters,
   onChange,
 }: ServiceFilterBarProps) {
+  const { t } = useTranslation()
+
   return (
     <div className="grid grid-cols-1 gap-4 border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)] p-4 sm:grid-cols-2 lg:grid-cols-5">
       <label className="block space-y-1.5">
-        <span className="of-label">Name</span>
+        <span className="of-label">{t('services.filterName')}</span>
         <input
           type="search"
-          placeholder="Service name"
+          placeholder={t('services.serviceNamePlaceholder')}
           value={filters.name ?? ''}
           onChange={(event) => {
             const value = event.target.value
@@ -30,7 +33,7 @@ export function ServiceFilterBar({
       </label>
 
       <label className="block space-y-1.5">
-        <span className="of-label">Space type</span>
+        <span className="of-label">{t('services.spaceType')}</span>
         <select
           value={filters.spaceType ?? ''}
           onChange={(event) => {
@@ -43,15 +46,15 @@ export function ServiceFilterBar({
           }}
           className="of-field"
         >
-          <option value="">All types</option>
-          <option value={SpaceType.Desk}>Desk</option>
-          <option value={SpaceType.Room}>Room</option>
-          <option value={SpaceType.ParkingSpace}>Parking</option>
+          <option value="">{t('common.allTypes')}</option>
+          <option value={SpaceType.Desk}>{t('common.desk')}</option>
+          <option value={SpaceType.Room}>{t('common.room')}</option>
+          <option value={SpaceType.ParkingSpace}>{t('common.parking')}</option>
         </select>
       </label>
 
       <label className="block space-y-1.5">
-        <span className="of-label">Min price</span>
+        <span className="of-label">{t('common.minPrice')}</span>
         <input
           type="number"
           min={0}
@@ -70,12 +73,12 @@ export function ServiceFilterBar({
       </label>
 
       <label className="block space-y-1.5">
-        <span className="of-label">Max price</span>
+        <span className="of-label">{t('common.maxPrice')}</span>
         <input
           type="number"
           min={0}
           step="0.01"
-          placeholder="Any"
+          placeholder={t('common.any')}
           value={filters.maxPrice ?? ''}
           onChange={(event) => {
             const value = event.target.value
@@ -90,14 +93,14 @@ export function ServiceFilterBar({
 
       <div className="block space-y-1.5">
         <span className="of-label invisible select-none" aria-hidden="true">
-          Clear
+          {t('common.clear')}
         </span>
         <button
           type="button"
           onClick={() => onChange({})}
           className="of-btn-field"
         >
-          Clear filters
+          {t('common.clearFilters')}
         </button>
       </div>
     </div>

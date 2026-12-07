@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { formatFloorLabel } from '../floors'
 
 interface FloorSwitcherProps {
@@ -5,6 +7,8 @@ interface FloorSwitcherProps {
   value: number
   onChange: (floor: number) => void
   occupiedFloors?: number[]
+  /** Extra controls rendered in the same strip (e.g. preview from/to). */
+  trailing?: ReactNode
 }
 
 export function FloorSwitcher({
@@ -12,26 +16,29 @@ export function FloorSwitcher({
   value,
   onChange,
   occupiedFloors = [],
+  trailing,
 }: FloorSwitcherProps) {
+  const { t } = useTranslation()
   const occupied = new Set(occupiedFloors)
 
   return (
     <div
       className="flex flex-wrap items-stretch border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)]"
       role="group"
-      aria-label="Floor selection"
+      aria-label={t('floors.selection')}
     >
       <div className="min-w-0 border-r border-[color:var(--of-separator)] px-4 py-3">
-        <p className="of-label">Floor</p>
+        <p className="of-label">{t('floors.floorLabel')}</p>
         <p className="mt-1 font-mono text-[0.8125rem] text-ink-900">
           {formatFloorLabel(value)}
         </p>
       </div>
 
-      <div className="ml-auto flex flex-wrap">
+      <div className="flex flex-wrap">
         {floors.map((floor, i) => {
           const isActive = value === floor
           const hasSpaces = occupied.has(floor)
+          const label = formatFloorLabel(floor)
 
           return (
             <button
@@ -48,8 +55,8 @@ export function FloorSwitcher({
               aria-pressed={isActive}
               title={
                 hasSpaces
-                  ? formatFloorLabel(floor)
-                  : `${formatFloorLabel(floor)} (empty)`
+                  ? label
+                  : t('floors.emptySuffix', { label })
               }
             >
               {floor}
@@ -66,6 +73,12 @@ export function FloorSwitcher({
           )
         })}
       </div>
+
+      {trailing ? (
+        <div className="ml-auto flex min-w-0 flex-wrap items-stretch border-l border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)]">
+          {trailing}
+        </div>
+      ) : null}
     </div>
   )
 }

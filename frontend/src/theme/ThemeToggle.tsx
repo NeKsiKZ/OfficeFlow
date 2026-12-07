@@ -1,25 +1,36 @@
+import { useTranslation } from 'react-i18next'
 import { useTheme } from './ThemeProvider'
 import type { ThemePreference } from './theme'
 
-const labels: Record<ThemePreference, string> = {
-  light: 'Light',
-  dark: 'Dark',
-  system: 'System',
+function preferenceLabel(
+  preference: ThemePreference,
+  t: (key: string) => string,
+): string {
+  switch (preference) {
+    case 'light':
+      return t('chrome.themeLight')
+    case 'dark':
+      return t('chrome.themeDark')
+    case 'system':
+      return t('chrome.themeSystem')
+  }
 }
 
 export function ThemeToggle({ className = '' }: { className?: string }) {
+  const { t } = useTranslation()
   const { preference, cyclePreference } = useTheme()
+  const label = preferenceLabel(preference, t)
 
   return (
     <button
       type="button"
       onClick={cyclePreference}
       className={['of-btn-ghost shrink-0 px-3', className].filter(Boolean).join(' ')}
-      aria-label={`Theme: ${labels[preference]}. Click to change.`}
-      title={`Theme: ${labels[preference]}`}
+      aria-label={t('chrome.themeAria', { preference: label })}
+      title={t('chrome.themeTitle', { preference: label })}
     >
       <ThemeIcon preference={preference} />
-      <span className="hidden sm:inline">{labels[preference]}</span>
+      <span className="hidden sm:inline">{label}</span>
     </button>
   )
 }

@@ -1,5 +1,6 @@
 using OfficeFlow.Domain.Entities;
 using OfficeFlow.Domain.Enums;
+using OfficeFlow.Domain.Exceptions;
 using OfficeFlow.Domain.ValueObjects;
 
 namespace OfficeFlow.Infrastructure.Persistence;
@@ -23,6 +24,7 @@ public static class DbInitializer
         EnsureDefaultLocation(context);
         SeedTenantsAndSpaces(context);
         SeedAdditionalServices(context);
+        SeedHistoricalReservations(context);
     }
 
     private static Location EnsureDefaultLocation(ApplicationDbContext context)
@@ -37,10 +39,12 @@ public static class DbInitializer
 
         var location = new Location(
             DefaultLocationId,
-            "Main Campus",
-            "MAIN",
+            nameEn: "Main Campus",
+            namePl: "Kampus Główny",
+            code: "MAIN",
             address: "Warsaw Business Park",
-            description: "Primary OfficeFlow campus with indoor floors and outdoor parking.",
+            descriptionEn: "Primary OfficeFlow campus with indoor floors and outdoor parking.",
+            descriptionPl: "Główny kampus OfficeFlow z piętrami wewnętrznymi i parkingiem zewnętrznym.",
             createdAtUtc: new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
             minFloorNumber: 0,
             maxFloorNumber: 2,
@@ -182,39 +186,204 @@ public static class DbInitializer
         {
             context.AdditionalServices.AddRange(
                 new AdditionalService(
-                    "Parking podziemny",
-                    new Money(50m),
+                    nameEn: "Underground parking",
+                    namePl: "Parking podziemny",
+                    price: new Money(50m),
                     applicableSpaceTypes: [SpaceType.Desk, SpaceType.Room],
-                    description: "Miejsce parkingowe w hali. Przy gabinetach — stawka miesięczna."),
+                    descriptionEn: "Indoor parking bay. Monthly rate when attached to rooms.",
+                    descriptionPl: "Miejsce parkingowe w hali. Przy gabinetach — stawka miesięczna."),
                 new AdditionalService(
-                    "Szafka",
-                    new Money(20m),
+                    nameEn: "Locker",
+                    namePl: "Szafka",
+                    price: new Money(20m),
                     applicableSpaceTypes: [SpaceType.Desk, SpaceType.Room],
-                    description: "Indywidualna szafka. Przy gabinetach — stawka miesięczna."),
+                    descriptionEn: "Personal locker. Monthly rate when attached to rooms.",
+                    descriptionPl: "Indywidualna szafka. Przy gabinetach — stawka miesięczna."),
                 new AdditionalService(
-                    "Pakiet mediów",
-                    new Money(35m),
+                    nameEn: "Media pack",
+                    namePl: "Pakiet mediów",
+                    price: new Money(35m),
                     applicableSpaceTypes: [SpaceType.Desk, SpaceType.Room],
-                    description: "Drukarka, skaner i Wi‑Fi premium. Przy gabinetach — stawka miesięczna."),
+                    descriptionEn: "Printer, scanner, and premium Wi‑Fi. Monthly rate for rooms.",
+                    descriptionPl: "Drukarka, skaner i Wi‑Fi premium. Przy gabinetach — stawka miesięczna."),
                 new AdditionalService(
-                    "Mycie pojazdu",
-                    new Money(40m),
+                    nameEn: "Car wash",
+                    namePl: "Mycie pojazdu",
+                    price: new Money(40m),
                     applicableSpaceTypes: [SpaceType.ParkingSpace],
-                    description: "Jednorazowe mycie pojazdu przy rezerwacji parkingu."));
+                    descriptionEn: "One-time car wash with a parking reservation.",
+                    descriptionPl: "Jednorazowe mycie pojazdu przy rezerwacji parkingu."));
 
             context.SaveChanges();
             return;
         }
 
-        if (!context.AdditionalServices.Any(service => service.Name == "Mycie pojazdu"))
+        if (!context.AdditionalServices.Any(service => service.NamePl == "Mycie pojazdu"
+            || service.NameEn == "Car wash"))
         {
             context.AdditionalServices.Add(
                 new AdditionalService(
-                    "Mycie pojazdu",
-                    new Money(40m),
+                    nameEn: "Car wash",
+                    namePl: "Mycie pojazdu",
+                    price: new Money(40m),
                     applicableSpaceTypes: [SpaceType.ParkingSpace],
-                    description: "Jednorazowe mycie pojazdu przy rezerwacji parkingu."));
+                    descriptionEn: "One-time car wash with a parking reservation.",
+                    descriptionPl: "Jednorazowe mycie pojazdu przy rezerwacji parkingu."));
             context.SaveChanges();
         }
     }
+
+    /// <summary>
+    /// Seeds ~60 days of past desk/parking bookings plus a couple of room months
+    /// so the manager dashboard chart has realistic history.
+    /// </summary>
+    private static void SeedHistoricalReservations(ApplicationDbContext context)
+    {
+        if (context.Reservations.Any())
+        {
+            return;
+        }
+
+        var tenants = context.Tenants.OrderBy(tenant => tenant.Email).ToList();
+        var desks = context.Spaces.OfType<Desk>().OrderBy(space => space.Code).ToList();
+        var parking = context.Spaces.OfType<ParkingSpace>().OrderBy(space => space.Code).ToList();
+        var rooms = context.Spaces.OfType<Room>().OrderBy(space => space.Code).ToList();
+
+        if (tenants.Count == 0 || desks.Count == 0)
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        var today = DateTime.SpecifyKind(now.Date, DateTimeKind.Utc);
+        var reservations = new List<Reservation>();
+
+        for (var dayOffset = 60; dayOffset >= 1; dayOffset--)
+        {
+            var day = today.AddDays(-dayOffset);
+            var tenant = tenants[dayOffset % tenants.Count];
+            var desk = desks[dayOffset % desks.Count];
+
+            // Skip some days to keep the series uneven (weekends lighter).
+            if (day.DayOfWeek is DayOfWeek.Saturday && dayOffset % 3 != 0)
+            {
+                continue;
+            }
+
+            var start = day.AddHours(8 + (dayOffset % 4));
+            var end = start.AddHours(2 + (dayOffset % 3));
+            var createClock = start.AddHours(-6);
+
+            var reservation = new Reservation(
+                tenant,
+                desk,
+                new DateRange(start, end),
+                clockUtc: createClock);
+
+            TrySeedPayAndConfirm(reservation, createClock.AddMinutes(1));
+
+            if (end <= now)
+            {
+                reservation.TryCompleteIfDue(now);
+            }
+
+            // Every ~10th booking cancelled after confirm for cancelled revenue.
+            if (dayOffset % 10 == 0 && reservation.Status == ReservationStatus.Confirmed)
+            {
+                reservation.Cancel();
+            }
+
+            reservations.Add(reservation);
+
+            if (parking.Count > 0 && dayOffset % 2 == 0)
+            {
+                var spot = parking[dayOffset % parking.Count];
+                var parkStart = day.AddHours(10);
+                var parkEnd = parkStart.AddHours(3);
+                var parkClock = parkStart.AddHours(-4);
+                var parkReservation = new Reservation(
+                    tenants[(dayOffset + 1) % tenants.Count],
+                    spot,
+                    new DateRange(parkStart, parkEnd),
+                    clockUtc: parkClock);
+                TrySeedPayAndConfirm(parkReservation, parkClock.AddMinutes(1));
+                if (parkEnd <= now)
+                {
+                    parkReservation.TryCompleteIfDue(now);
+                }
+
+                reservations.Add(parkReservation);
+            }
+        }
+
+        // Two completed room months in the recent past (calendar months).
+        if (rooms.Count > 0)
+        {
+            for (var monthOffset = 2; monthOffset >= 1; monthOffset--)
+            {
+                var monthStart = new DateTime(
+                    today.Year,
+                    today.Month,
+                    1,
+                    0,
+                    0,
+                    0,
+                    DateTimeKind.Utc).AddMonths(-monthOffset);
+                var createClock = monthStart.AddDays(-5);
+                var room = rooms[monthOffset % rooms.Count];
+                var roomReservation = new Reservation(
+                    tenants[monthOffset % tenants.Count],
+                    room,
+                    DateRange.ForCalendarMonths(monthStart, 1),
+                    clockUtc: createClock);
+                TrySeedPayAndConfirm(roomReservation, createClock.AddHours(1));
+                roomReservation.TryCompleteIfDue(now);
+                reservations.Add(roomReservation);
+            }
+        }
+
+        // A couple of upcoming pending bookings for the confirmation queue.
+        if (desks.Count > 0)
+        {
+            var pendingStart = today.AddDays(2).AddHours(9);
+            var pending = new Reservation(
+                tenants[0],
+                desks[0],
+                new DateRange(pendingStart, pendingStart.AddHours(2)),
+                clockUtc: now);
+            reservations.Add(pending);
+
+            if (desks.Count > 1)
+            {
+                var pending2Start = today.AddDays(3).AddHours(11);
+                reservations.Add(
+                    new Reservation(
+                        tenants[tenants.Count - 1],
+                        desks[1],
+                        new DateRange(pending2Start, pending2Start.AddHours(3)),
+                        clockUtc: now));
+            }
+        }
+
+        context.Reservations.AddRange(reservations);
+        context.SaveChanges();
+    }
+
+    private static void TrySeedPayAndConfirm(Reservation reservation, DateTime payClockUtc)
+    {
+        try
+        {
+            reservation.MarkPaid(payClockUtc);
+        }
+        catch (DomainException)
+        {
+            // Seed continues even if payment window edge-cases fail.
+        }
+
+        if (reservation.Status == ReservationStatus.Pending)
+        {
+            reservation.Confirm();
+        }
+    }
 }
+

@@ -8,10 +8,12 @@ public static class LocationMappings
     public static LocationDto ToDto(this Location location, int spaceCount = 0) =>
         new(
             location.Id,
-            location.Name,
+            location.NameEn,
+            location.NamePl,
             location.Code,
             location.Address,
-            location.Description,
+            location.DescriptionEn,
+            location.DescriptionPl,
             BuildImageUrl(location.ImageRelativePath),
             location.MinFloorNumber,
             location.MaxFloorNumber,

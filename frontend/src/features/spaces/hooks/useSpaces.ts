@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useEffect, useState } from 'react'
+import i18n from '../../../i18n/i18n'
 import { fetchSpaces, type SpaceFilters } from '../spacesApi'
 import type { Space } from '../types'
 
@@ -13,7 +14,7 @@ interface UseSpacesResult {
 function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     if (error.code === 'ERR_NETWORK') {
-      return 'Cannot reach the API. Make sure the backend is running on http://localhost:5154.'
+      return i18n.t('common.networkErrorLocal')
     }
 
     return error.response?.data?.message ?? error.message
@@ -23,7 +24,7 @@ function getErrorMessage(error: unknown): string {
     return error.message
   }
 
-  return 'Failed to load spaces from the API.'
+  return i18n.t('spaces.loadError')
 }
 
 export function useSpaces(filters: SpaceFilters = {}): UseSpacesResult {

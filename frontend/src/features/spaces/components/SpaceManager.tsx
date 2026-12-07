@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
@@ -9,6 +10,7 @@ import {
   filterSpaces,
   type ManageSpaceFilters,
 } from '../filterSpaces'
+import { LocationSelect } from '../../locations/components/LocationSelect'
 import { useLocations } from '../../locations/hooks/useLocations'
 import { buildFloorRange, clampFloor, formatFloorLabel } from '../floors'
 import { useSpaces } from '../hooks/useSpaces'
@@ -21,7 +23,11 @@ import {
 } from '../types'
 import { ManageSpaceFilterBar } from './ManageSpaceFilterBar'
 
-function getApiErrorMessage(error: unknown, fallback: string): string {
+function getApiErrorMessage(
+  error: unknown,
+  fallback: string,
+  networkError: string,
+): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as
       | { message?: string; errors?: string[] }
@@ -36,7 +42,7 @@ function getApiErrorMessage(error: unknown, fallback: string): string {
     }
 
     if (error.code === 'ERR_NETWORK') {
-      return 'Cannot reach the API. Make sure the backend is running.'
+      return networkError
     }
 
     return error.message
@@ -64,6 +70,7 @@ function buildSpaceCode(name: string, type: SpaceTypeValue): string {
 }
 
 export function SpaceManager() {
+  const { t } = useTranslation()
   const { locations } = useLocations(true)
   const [locationId, setLocationId] = useState('')
   const { spaces, isLoading, error, refetch } = useSpaces(
@@ -137,17 +144,17 @@ export function SpaceManager() {
 
     const parsedPrice = Number(price)
     if (!name.trim()) {
-      setFormError('Name is required.')
+      setFormError(t('spaces.nameRequired'))
       return
     }
 
     if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-      setFormError('Price must be greater than zero.')
+      setFormError(t('spaces.pricePositive'))
       return
     }
 
     if (!locationId) {
-      setFormError('Select a location first.')
+      setFormError(t('spaces.selectLocationFirst'))
       return
     }
 
@@ -176,7 +183,13 @@ export function SpaceManager() {
       setIsFormOpen(false)
       refetch()
     } catch (err) {
-      setFormError(getApiErrorMessage(err, 'Could not create space.'))
+      setFormError(
+        getApiErrorMessage(
+          err,
+          t('spaces.createFailed'),
+          t('common.networkError'),
+        ),
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -184,7 +197,7 @@ export function SpaceManager() {
 
   async function handleDelete(id: string, spaceName: string) {
     const confirmed = window.confirm(
-      `Delete space "${spaceName}"? This cannot be undone.`,
+      t('spaces.deleteConfirm', { name: spaceName }),
     )
     if (!confirmed) {
       return
@@ -197,7 +210,13 @@ export function SpaceManager() {
       await deleteSpace(id)
       refetch()
     } catch (err) {
-      setActionError(getApiErrorMessage(err, 'Could not delete space.'))
+      setActionError(
+        getApiErrorMessage(
+          err,
+          t('spaces.deleteFailed'),
+          t('common.networkError'),
+        ),
+      )
     } finally {
       setDeletingId(null)
     }
@@ -207,12 +226,12 @@ export function SpaceManager() {
     <section className="space-y-6">
       <PageHeader
         index="[04]"
-        title="Space management"
-        description="Add or remove desks, rooms, and parking spaces available in the office."
+        title={t('spaces.manageTitle')}
+        description={t('spaces.manageDescription')}
         action={
           <div className="flex flex-wrap gap-2">
             <Link to="/manage-floor-plan" className="of-btn-secondary">
-              Floor plan editor
+              {t('spaces.floorPlanEditor')}
             </Link>
             <button
               type="button"
@@ -222,28 +241,19 @@ export function SpaceManager() {
               }}
               className={isFormOpen ? 'of-btn-secondary' : 'of-btn-primary'}
             >
-              {isFormOpen ? 'Cancel' : 'Dodaj przestrzeń'}
+              {isFormOpen ? t('common.cancel') : t('spaces.addSpace')}
             </button>
           </div>
         }
       />
 
       <label className="block max-w-md space-y-1.5">
-        <span className="of-label">Location</span>
-        <select
-          className="of-field"
+        <span className="of-label">{t('common.location')}</span>
+        <LocationSelect
+          locations={locations}
           value={locationId}
-          onChange={(event) => setLocationId(event.target.value)}
-        >
-          {locations.length === 0 ? (
-            <option value="">No locations</option>
-          ) : null}
-          {locations.map((location) => (
-            <option key={location.id} value={location.id}>
-              {location.code} — {location.name}
-            </option>
-          ))}
-        </select>
+          onChange={setLocationId}
+        />
       </label>
 
       {isFormOpen ? (
@@ -254,19 +264,19 @@ export function SpaceManager() {
         >
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="block space-y-1.5">
-              <span className="of-label">Nazwa</span>
+              <span className="of-label">{t('common.name')}</span>
               <input
                 type="text"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 className="of-field"
-                placeholder="e.g. Desk A1"
+                placeholder={t('spaces.namePlaceholder')}
                 required
               />
             </label>
 
             <label className="block space-y-1.5">
-              <span className="of-label">Typ</span>
+              <span className="of-label">{t('common.type')}</span>
               <select
                 value={type}
                 onChange={(event) => {
@@ -276,15 +286,17 @@ export function SpaceManager() {
                 }}
                 className="of-field"
               >
-                <option value={SpaceType.Desk}>Desk</option>
-                <option value={SpaceType.Room}>Room</option>
-                <option value={SpaceType.ParkingSpace}>Parking</option>
+                <option value={SpaceType.Desk}>{t('common.desk')}</option>
+                <option value={SpaceType.Room}>{t('common.room')}</option>
+                <option value={SpaceType.ParkingSpace}>{t('common.parking')}</option>
               </select>
             </label>
 
             <label className="block space-y-1.5">
               <span className="of-label">
-                Cena ({type === SpaceType.Room ? 'PLN / month' : 'PLN / hour'})
+                {type === SpaceType.Room
+                  ? t('spaces.priceMonth')
+                  : t('spaces.priceHour')}
               </span>
               <input
                 type="number"
@@ -299,7 +311,7 @@ export function SpaceManager() {
             </label>
 
             <label className="block space-y-1.5 sm:col-span-3">
-              <span className="of-label">Floor</span>
+              <span className="of-label">{t('common.floor')}</span>
               <select
                 value={floorNumber}
                 onChange={(event) => setFloorNumber(Number(event.target.value))}
@@ -325,7 +337,7 @@ export function SpaceManager() {
             disabled={isSubmitting}
             className="of-btn-primary"
           >
-            {isSubmitting ? 'Saving...' : 'Save space'}
+            {isSubmitting ? t('common.saving') : t('spaces.saveSpace')}
           </button>
         </form>
       ) : null}
@@ -338,15 +350,15 @@ export function SpaceManager() {
         <ManageSpaceFilterBar filters={filters} onChange={setFilters} />
       ) : null}
 
-      {isLoading ? <LoadingBlock label="Loading spaces..." /> : null}
+      {isLoading ? <LoadingBlock label={t('spaces.loadingSpaces')} /> : null}
 
       {error ? (
         <StatusBlock
           tone="error"
-          title="Could not load spaces"
+          title={t('spaces.loadErrorTitle')}
           action={
             <button type="button" onClick={refetch} className="of-btn-primary">
-              Try again
+              {t('common.tryAgain')}
             </button>
           }
         >
@@ -360,12 +372,12 @@ export function SpaceManager() {
             <table className="min-w-full divide-y divide-[color:var(--of-separator)] text-left text-[0.875rem]">
               <thead className="bg-[color:var(--of-bg)] text-ink-400">
                 <tr>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Name</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Code</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Type</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Price</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Status</th>
-                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Actions</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.name')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.code')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.type')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.price')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.status')}</th>
+                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[color:var(--of-separator)]">
@@ -375,7 +387,7 @@ export function SpaceManager() {
                       colSpan={6}
                       className="px-4 py-10 text-center text-ink-400"
                     >
-                      No spaces in the database yet.
+                      {t('spaces.emptyDb')}
                     </td>
                   </tr>
                 ) : filteredSpaces.length === 0 ? (
@@ -384,7 +396,7 @@ export function SpaceManager() {
                       colSpan={6}
                       className="px-4 py-10 text-center text-ink-400"
                     >
-                      No spaces match the selected filters.
+                      {t('spaces.noMatchFilters')}
                     </td>
                   </tr>
                 ) : (
@@ -414,7 +426,9 @@ export function SpaceManager() {
                           disabled={deletingId === space.id}
                           className="of-btn-danger"
                         >
-                          {deletingId === space.id ? 'Deleting...' : 'Usuń'}
+                          {deletingId === space.id
+                            ? t('common.deleting')
+                            : t('common.delete')}
                         </button>
                       </td>
                     </tr>
@@ -430,10 +444,12 @@ export function SpaceManager() {
               totalItems={pagination.totalItems}
               from={pagination.from}
               to={pagination.to}
+              pageSize={pagination.pageSize}
               canGoPrev={pagination.canGoPrev}
               canGoNext={pagination.canGoNext}
               onPrev={pagination.goPrev}
               onNext={pagination.goNext}
+              onPageSizeChange={pagination.setPageSize}
             />
           ) : null}
         </div>

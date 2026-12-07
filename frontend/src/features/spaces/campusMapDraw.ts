@@ -1,3 +1,4 @@
+import i18n from '../../i18n/i18n'
 import {
   colorsForSpaceType,
   type CampusMapPalette,
@@ -321,7 +322,7 @@ function drawEmptyFloorMessage(
   ctx.font =
     '600 15px "Space Grotesk", system-ui, sans-serif'
   ctx.fillText(
-    `No spaces on ${formatFloorLabel(floor)} yet.`,
+    i18n.t('spaces.emptyFloorTitle', { floor: formatFloorLabel(floor) }),
     width / 2,
     height / 2 - 10,
   )
@@ -329,7 +330,7 @@ function drawEmptyFloorMessage(
     '500 12px "IBM Plex Mono", ui-monospace, monospace'
   ctx.globalAlpha = 0.72
   ctx.fillText(
-    'Managers will be able to arrange this floor later.',
+    i18n.t('spaces.emptyFloorBody'),
     width / 2,
     height / 2 + 14,
   )

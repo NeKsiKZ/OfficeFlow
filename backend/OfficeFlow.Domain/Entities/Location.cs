@@ -11,10 +11,12 @@ public sealed class Location : Entity
     public const int DefaultMinFloorNumber = 0;
     public const int DefaultMaxFloorNumber = 2;
 
-    public string Name { get; private set; } = null!;
+    public string NameEn { get; private set; } = null!;
+    public string NamePl { get; private set; } = null!;
     public string Code { get; private set; } = null!;
     public string? Address { get; private set; }
-    public string? Description { get; private set; }
+    public string? DescriptionEn { get; private set; }
+    public string? DescriptionPl { get; private set; }
 
     /// <summary>
     /// Optional exterior / aerial image path under wwwroot (e.g. uploads/locations/{id}.jpg).
@@ -44,20 +46,24 @@ public sealed class Location : Entity
     }
 
     public Location(
-        string name,
+        string nameEn,
+        string namePl,
         string code,
         string? address = null,
-        string? description = null,
+        string? descriptionEn = null,
+        string? descriptionPl = null,
         DateTime? createdAtUtc = null,
         int minFloorNumber = DefaultMinFloorNumber,
         int maxFloorNumber = DefaultMaxFloorNumber,
         bool autoConfirmReservations = false)
         : this(
             Guid.NewGuid(),
-            name,
+            nameEn,
+            namePl,
             code,
             address,
-            description,
+            descriptionEn,
+            descriptionPl,
             createdAtUtc,
             minFloorNumber,
             maxFloorNumber,
@@ -67,34 +73,48 @@ public sealed class Location : Entity
 
     public Location(
         Guid id,
-        string name,
+        string nameEn,
+        string namePl,
         string code,
         string? address = null,
-        string? description = null,
+        string? descriptionEn = null,
+        string? descriptionPl = null,
         DateTime? createdAtUtc = null,
         int minFloorNumber = DefaultMinFloorNumber,
         int maxFloorNumber = DefaultMaxFloorNumber,
         bool autoConfirmReservations = false)
         : base(id)
     {
-        Rename(name);
+        SetNames(nameEn, namePl);
         SetCode(code);
         SetAddress(address);
-        UpdateDescription(description);
+        SetDescriptions(descriptionEn, descriptionPl);
         ConfigureFloors(minFloorNumber, maxFloorNumber);
         SetAutoConfirmReservations(autoConfirmReservations);
         IsActive = true;
         CreatedAtUtc = NormalizeUtc(createdAtUtc ?? DateTime.UtcNow);
     }
 
-    public void Rename(string name)
+    public string ResolveName(string? languageTag) =>
+        LocalizedContent.Resolve(NameEn, NamePl, languageTag);
+
+    public string? ResolveDescription(string? languageTag) =>
+        LocalizedContent.ResolveOptional(DescriptionEn, DescriptionPl, languageTag);
+
+    public void SetNames(string nameEn, string namePl)
     {
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(nameEn))
         {
-            throw new DomainException("Location name is required.");
+            throw new DomainException("Location English name is required.");
         }
 
-        Name = name.Trim();
+        if (string.IsNullOrWhiteSpace(namePl))
+        {
+            throw new DomainException("Location Polish name is required.");
+        }
+
+        NameEn = nameEn.Trim();
+        NamePl = namePl.Trim();
     }
 
     public void SetCode(string code)
@@ -110,8 +130,11 @@ public sealed class Location : Entity
     public void SetAddress(string? address) =>
         Address = NormalizeOptional(address);
 
-    public void UpdateDescription(string? description) =>
-        Description = NormalizeOptional(description);
+    public void SetDescriptions(string? descriptionEn, string? descriptionPl)
+    {
+        DescriptionEn = NormalizeOptional(descriptionEn);
+        DescriptionPl = NormalizeOptional(descriptionPl);
+    }
 
     public void SetImage(string relativePath)
     {

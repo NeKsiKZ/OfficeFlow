@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
 import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
@@ -44,6 +45,7 @@ function getApiErrorMessage(error: unknown, fallback: string): string {
 }
 
 export function MyReservations() {
+  const { t } = useTranslation()
   const user = getAuthUser()
   const [reservations, setReservations] = useState<Reservation[]>([])
   const [filters, setFilters] = useState<ReservationFilters>({})
@@ -61,7 +63,7 @@ export function MyReservations() {
 
   const loadReservations = useCallback(async () => {
     if (!user?.tenantId) {
-      setError('Tenant account is required to view reservation history.')
+      setError(t('reservations.tenantRequired'))
       setIsLoading(false)
       return
     }
@@ -73,12 +75,12 @@ export function MyReservations() {
       const data = await fetchReservationsByTenant(user.tenantId)
       setReservations(data)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load reservations.'))
+      setError(getApiErrorMessage(err, t('reservations.loadFailed')))
       setReservations([])
     } finally {
       setIsLoading(false)
     }
-  }, [user?.tenantId])
+  }, [user?.tenantId, t])
 
   useEffect(() => {
     void loadReservations()
@@ -86,7 +88,7 @@ export function MyReservations() {
 
   async function handleCancel(reservation: Reservation) {
     const confirmed = window.confirm(
-      `Cancel reservation for "${reservation.spaceName}"?`,
+      t('reservations.cancelConfirm', { name: reservation.spaceName }),
     )
     if (!confirmed) {
       return
@@ -99,7 +101,7 @@ export function MyReservations() {
       await cancelReservation(reservation.id)
       await loadReservations()
     } catch (err) {
-      setActionError(getApiErrorMessage(err, 'Could not cancel reservation.'))
+      setActionError(getApiErrorMessage(err, t('reservations.cancelFailed')))
     } finally {
       setCancellingId(null)
     }
@@ -119,18 +121,18 @@ export function MyReservations() {
     <section className="space-y-6">
       <PageHeader
         index="[05]"
-        title="My reservations"
-        description="History of your bookings with period and calculated cost."
+        title={t('reservations.mineTitle')}
+        description={t('reservations.mineDescription')}
       />
 
       {!isLoading && !error && reservations.length > 0 ? (
         <ReservationFilterBar filters={filters} onChange={setFilters} />
       ) : null}
 
-      {isLoading ? <LoadingBlock label="Loading reservations..." /> : null}
+      {isLoading ? <LoadingBlock label={t('reservations.loading')} /> : null}
 
       {error ? (
-        <StatusBlock tone="error" title="Could not load reservations">
+        <StatusBlock tone="error" title={t('reservations.loadErrorTitle')}>
           {error}
         </StatusBlock>
       ) : null}
@@ -140,16 +142,14 @@ export function MyReservations() {
       ) : null}
 
       {!isLoading && !error && reservations.length === 0 ? (
-        <StatusBlock>
-          You have no reservations yet. Open the office map and book a space.
-        </StatusBlock>
+        <StatusBlock>{t('reservations.emptyMine')}</StatusBlock>
       ) : null}
 
       {!isLoading &&
       !error &&
       reservations.length > 0 &&
       filteredReservations.length === 0 ? (
-        <StatusBlock>No reservations match the selected filters.</StatusBlock>
+        <StatusBlock>{t('reservations.noMatchFilters')}</StatusBlock>
       ) : null}
 
       {!isLoading && !error && filteredReservations.length > 0 ? (
@@ -158,13 +158,13 @@ export function MyReservations() {
             <table className="min-w-full divide-y divide-[color:var(--of-separator)] text-left text-[0.875rem]">
               <thead className="bg-[color:var(--of-bg)] text-ink-400">
                 <tr>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Space</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">From</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">To</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Cost</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Status</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Payment</th>
-                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Actions</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.space')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.from')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.to')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.cost')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.status')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.payment')}</th>
+                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[color:var(--of-separator)]">
@@ -197,7 +197,7 @@ export function MyReservations() {
                             onClick={() => handleOpenPayment(reservation)}
                             className="of-btn-accent"
                           >
-                            Pay
+                            {t('reservations.pay')}
                           </button>
                         ) : null}
                         {canCancelReservation(reservation.status) ? (
@@ -208,8 +208,8 @@ export function MyReservations() {
                             className="of-btn-danger"
                           >
                             {cancellingId === reservation.id
-                              ? 'Cancelling...'
-                              : 'Cancel'}
+                              ? t('reservations.cancelling')
+                              : t('reservations.cancel')}
                           </button>
                         ) : null}
                         {!canPayReservation(reservation) &&
@@ -252,7 +252,7 @@ export function MyReservations() {
                     onClick={() => handleOpenPayment(reservation)}
                     className="of-btn-accent w-full"
                   >
-                    Pay now
+                    {t('reservations.payNow')}
                   </button>
                 ) : null}
                 {canCancelReservation(reservation.status) ? (
@@ -263,8 +263,8 @@ export function MyReservations() {
                     className="of-btn-danger w-full"
                   >
                     {cancellingId === reservation.id
-                      ? 'Cancelling...'
-                      : 'Cancel'}
+                      ? t('reservations.cancelling')
+                      : t('reservations.cancel')}
                   </button>
                 ) : null}
               </article>
@@ -277,10 +277,12 @@ export function MyReservations() {
             totalItems={pagination.totalItems}
             from={pagination.from}
             to={pagination.to}
+            pageSize={pagination.pageSize}
             canGoPrev={pagination.canGoPrev}
             canGoNext={pagination.canGoNext}
             onPrev={pagination.goPrev}
             onNext={pagination.goNext}
+            onPageSizeChange={pagination.setPageSize}
           />
         </div>
       ) : null}

@@ -6,7 +6,7 @@ namespace OfficeFlow.Application.Reports;
 
 /// <summary>
 /// Pure aggregation for manager profit / booking statistics.
-/// Period-scoped: revenue and monthly series.
+/// Period-scoped: revenue and chart series.
 /// Live-scoped: awaiting confirmation (Pending) and current occupancy.
 /// </summary>
 public static class ManagerStatsCalculator
@@ -85,7 +85,7 @@ public static class ManagerStatsCalculator
             .OrderByDescending(row => row.RecognizedAmount)
             .ToList();
 
-        var monthly = BuildMonthlySeries(recognized, fromUtc, toUtc, generatedAtUtc);
+        var (series, granularity) = BuildChartSeries(recognized, fromUtc, toUtc, generatedAtUtc);
 
         return new ManagerStatsDto(
             GeneratedAtUtc: generatedAtUtc,
@@ -110,11 +110,57 @@ public static class ManagerStatsCalculator
                 OccupancyPercent: occupancyPercent),
             ByStatus: byStatus,
             BySpaceType: bySpaceType,
-            MonthlyRevenue: monthly);
+            MonthlyRevenue: series,
+            ChartGranularity: granularity);
     }
 
     private static decimal Sum(IEnumerable<Reservation> items) =>
         items.Sum(r => r.TotalCost.Amount);
+
+    private static (IReadOnlyList<MonthlyRevenueDto> Series, string Granularity) BuildChartSeries(
+        IReadOnlyList<Reservation> recognized,
+        DateTime? fromUtc,
+        DateTime? toUtc,
+        DateTime generatedAtUtc)
+    {
+        if (fromUtc.HasValue && toUtc.HasValue)
+        {
+            return (BuildDailySeries(recognized, fromUtc.Value, toUtc.Value), "day");
+        }
+
+        return (BuildMonthlySeries(recognized, fromUtc, toUtc, generatedAtUtc), "month");
+    }
+
+    private static IReadOnlyList<MonthlyRevenueDto> BuildDailySeries(
+        IReadOnlyList<Reservation> recognized,
+        DateTime fromUtc,
+        DateTime toUtc)
+    {
+        var startDay = DateTime.SpecifyKind(fromUtc.Date, DateTimeKind.Utc);
+        var endDay = DateTime.SpecifyKind(toUtc.Date, DateTimeKind.Utc);
+        if (startDay > endDay)
+        {
+            (startDay, endDay) = (endDay, startDay);
+        }
+
+        var buckets = new List<MonthlyRevenueDto>();
+        for (var cursor = startDay; cursor <= endDay; cursor = cursor.AddDays(1))
+        {
+            var dayItems = recognized
+                .Where(r => DateTime.SpecifyKind(r.Period.StartUtc.Date, DateTimeKind.Utc) == cursor)
+                .ToList();
+
+            buckets.Add(new MonthlyRevenueDto(
+                Year: cursor.Year,
+                Month: cursor.Month,
+                Label: cursor.ToString("yyyy-MM-dd"),
+                RecognizedAmount: Sum(dayItems),
+                ReservationCount: dayItems.Count,
+                Day: cursor.Day));
+        }
+
+        return buckets;
+    }
 
     private static IReadOnlyList<MonthlyRevenueDto> BuildMonthlySeries(
         IReadOnlyList<Reservation> recognized,

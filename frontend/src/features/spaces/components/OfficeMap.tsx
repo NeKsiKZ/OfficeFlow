@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   fetchFloorMap,
   resolveFloorPlanImageUrl,
@@ -66,6 +67,7 @@ export function OfficeMap({
   reloadToken = 0,
   previewRangeUtc = null,
 }: OfficeMapProps) {
+  const { t } = useTranslation()
   const floors = useMemo(
     () => buildFloorRange(minFloorNumber, maxFloorNumber),
     [minFloorNumber, maxFloorNumber],
@@ -124,7 +126,7 @@ export function OfficeMap({
       } catch {
         if (!cancelled) {
           setFloorMap(null)
-          setError('Failed to load floor map.')
+          setError(t('spaces.mapLoadFailed'))
         }
       } finally {
         if (!cancelled) {
@@ -137,7 +139,7 @@ export function OfficeMap({
     return () => {
       cancelled = true
     }
-  }, [locationId, floor, previewFromUtc, previewToUtc, reloadToken])
+  }, [locationId, floor, previewFromUtc, previewToUtc, reloadToken, t])
 
   function handleFloorChange(next: number) {
     setFloor(next)
@@ -178,9 +180,9 @@ export function OfficeMap({
     : null
 
   const emptyMessage = !floorMap?.floorPlan
-    ? 'No floor plan uploaded'
+    ? t('spaces.noFloorPlan')
     : floorMap.spaces.length === 0
-      ? 'No zones drawn on this floor'
+      ? t('spaces.noZones')
       : null
 
   return (
@@ -190,51 +192,51 @@ export function OfficeMap({
         value={floor}
         onChange={handleFloorChange}
         occupiedFloors={occupiedFloors}
+        trailing={
+          <>
+            <label className="flex min-h-12 items-center gap-2 px-3">
+              <span className="of-caption shrink-0">{t('spaces.previewFrom')}</span>
+              <input
+                type="datetime-local"
+                className="of-field min-w-[11rem] border-0 bg-transparent py-1.5 shadow-none focus:shadow-none"
+                value={previewFromLocal}
+                onChange={(event) => setPreviewFromLocal(event.target.value)}
+              />
+            </label>
+            <label className="flex min-h-12 items-center gap-2 border-l border-[color:var(--of-separator)] px-3">
+              <span className="of-caption shrink-0">{t('spaces.previewTo')}</span>
+              <input
+                type="datetime-local"
+                className="of-field min-w-[11rem] border-0 bg-transparent py-1.5 shadow-none focus:shadow-none"
+                value={previewToLocal}
+                onChange={(event) => setPreviewToLocal(event.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="of-btn-secondary min-h-12 shrink-0 rounded-none border-0 border-l border-[color:var(--of-separator)]"
+              onClick={() => {
+                setPreviewFromLocal('')
+                setPreviewToLocal('')
+              }}
+            >
+              {t('spaces.now')}
+            </button>
+          </>
+        }
       />
 
-      <div className="of-grid-frame grid-cols-1 md:grid-cols-[1fr_auto]">
-        <div className="of-grid-cell flex flex-wrap items-end gap-3 p-3">
-          <label className="flex min-w-[11rem] flex-1 flex-col gap-1">
-            <span className="of-caption">Preview from (local)</span>
-            <input
-              type="datetime-local"
-              className="of-field"
-              value={previewFromLocal}
-              onChange={(event) => setPreviewFromLocal(event.target.value)}
-            />
-          </label>
-          <label className="flex min-w-[11rem] flex-1 flex-col gap-1">
-            <span className="of-caption">Preview to (local)</span>
-            <input
-              type="datetime-local"
-              className="of-field"
-              value={previewToLocal}
-              onChange={(event) => setPreviewToLocal(event.target.value)}
-            />
-          </label>
-          <button
-            type="button"
-            className="of-btn-ghost"
-            onClick={() => {
-              setPreviewFromLocal('')
-              setPreviewToLocal('')
-            }}
-          >
-            Now
-          </button>
-        </div>
-        <div className="of-grid-cell flex flex-wrap items-center gap-3 p-3">
-          <Legend color="#16a34a" label="Available" />
-          <Legend color="#ca8a04" label="Pending" />
-          <Legend color="#E63900" label="Occupied" />
-        </div>
+      <div className="flex flex-wrap items-center gap-3 border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)] px-3 py-2">
+        <Legend color="#16a34a" label={t('common.available')} />
+        <Legend color="#ca8a04" label={t('common.pending')} />
+        <Legend color="#E63900" label={t('common.occupied')} />
       </div>
 
       {error ? (
         <p className="of-caption text-[color:var(--of-danger)]">{error}</p>
       ) : null}
       {loading ? (
-        <p className="of-caption">Loading map…</p>
+        <p className="of-caption">{t('spaces.loadingMapShort')}</p>
       ) : null}
       {floorMap ? (
         <p className="of-caption">
@@ -250,7 +252,9 @@ export function OfficeMap({
         selectedSpaceId={selectedSpace?.id ?? null}
         onSelect={handleSelectMapSpace}
         emptyMessage={emptyMessage}
-        ariaLabel={`Interactive office map, ${formatFloorLabel(floor)}`}
+        ariaLabel={t('spaces.mapAria', {
+          floor: formatFloorLabel(floor),
+        })}
       />
     </div>
   )

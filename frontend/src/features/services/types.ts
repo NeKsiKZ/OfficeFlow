@@ -1,25 +1,31 @@
+import i18n from '../../i18n/i18n'
 import { getSpaceTypeLabel, SpaceType } from '../spaces/types'
 
 export interface AdditionalService {
   id: string
-  name: string
-  description: string | null
+  nameEn: string
+  namePl: string
+  descriptionEn: string | null
+  descriptionPl: string | null
   price: number
   currency: string
   applicableSpaceTypes: SpaceType[]
 }
 
 export interface CreateServicePayload {
-  name: string
+  nameEn: string
+  namePl: string
   price: number
   applicableSpaceTypes: SpaceType[]
-  description?: string | null
+  descriptionEn?: string | null
+  descriptionPl?: string | null
   currency?: string
 }
 
 export interface CreateServiceResult {
   serviceId: string
-  name: string
+  nameEn: string
+  namePl: string
   price: number
   currency: string
   applicableSpaceTypes: SpaceType[]
@@ -36,7 +42,7 @@ export function formatServicePrice(
   options?: { perMonth?: boolean },
 ): string {
   const base = `${service.price.toFixed(2)} ${service.currency}`
-  return options?.perMonth ? `${base} / month` : base
+  return options?.perMonth ? `${base}${i18n.t('services.perMonth')}` : base
 }
 
 export function formatApplicableSpaceTypes(service: AdditionalService): string {

@@ -95,7 +95,7 @@ public sealed class Reservation : Entity
             if (!service.AppliesTo(spaceType))
             {
                 throw new DomainException(
-                    $"Service '{service.Name}' cannot be attached to a {spaceType} reservation.");
+                    $"Service '{service.NameEn}' cannot be attached to a {spaceType} reservation.");
             }
         }
     }

@@ -1,5 +1,7 @@
+import { useTranslation } from 'react-i18next'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
 import { useClientPagination } from '../../../hooks/useClientPagination'
+import i18n from '../../../i18n/i18n'
 import {
   formatSpaceRate,
   getSpaceTypeLabel,
@@ -17,7 +19,9 @@ function metaLabel(space: Space): string {
   if (space.type === SpaceType.Room) {
     const parts = [
       space.areaSquareMeters != null ? `${space.areaSquareMeters} m²` : null,
-      space.capacity != null ? `${space.capacity} seats` : null,
+      space.capacity != null
+        ? i18n.t('spaces.seats', { count: space.capacity })
+        : null,
     ].filter(Boolean)
     return parts.length > 0 ? parts.join(' · ') : `F${space.floorNumber}`
   }
@@ -30,6 +34,7 @@ export function SpaceList({
   selectedSpaceId,
   onSelect,
 }: SpaceListProps) {
+  const { t } = useTranslation()
   const pagination = useClientPagination(spaces)
 
   return (
@@ -84,7 +89,7 @@ export function SpaceList({
                 className="of-btn-accent shrink-0 px-3 py-2"
                 disabled={!space.isActive}
               >
-                {isSelected ? 'Selected' : 'Reserve'}
+                {isSelected ? t('spaces.selected') : t('spaces.reserve')}
               </button>
             </article>
           )
@@ -97,10 +102,12 @@ export function SpaceList({
         totalItems={pagination.totalItems}
         from={pagination.from}
         to={pagination.to}
+        pageSize={pagination.pageSize}
         canGoPrev={pagination.canGoPrev}
         canGoNext={pagination.canGoNext}
         onPrev={pagination.goPrev}
         onNext={pagination.goNext}
+        onPageSizeChange={pagination.setPageSize}
       />
     </div>
   )

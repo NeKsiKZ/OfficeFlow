@@ -13,11 +13,18 @@ internal sealed class AdditionalServiceConfiguration : IEntityTypeConfiguration<
 
         builder.HasKey(service => service.Id);
 
-        builder.Property(service => service.Name)
+        builder.Property(service => service.NameEn)
             .HasMaxLength(200)
             .IsRequired();
 
-        builder.Property(service => service.Description)
+        builder.Property(service => service.NamePl)
+            .HasMaxLength(200)
+            .IsRequired();
+
+        builder.Property(service => service.DescriptionEn)
+            .HasMaxLength(1000);
+
+        builder.Property(service => service.DescriptionPl)
             .HasMaxLength(1000);
 
         builder.OwnsOne(service => service.Price, money =>
@@ -42,6 +49,6 @@ internal sealed class AdditionalServiceConfiguration : IEntityTypeConfiguration<
         builder.Navigation(service => service.Reservations)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        builder.HasIndex(service => service.Name);
+        builder.HasIndex(service => service.NameEn);
     }
 }

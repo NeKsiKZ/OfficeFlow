@@ -47,18 +47,27 @@ namespace OfficeFlow.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("integer[]");
 
-                    b.Property<string>("Description")
+                    b.Property<string>("DescriptionEn")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
-                    b.Property<string>("Name")
+                    b.Property<string>("DescriptionPl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NamePl")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Name");
+                    b.HasIndex("NameEn");
 
                     b.ToTable("AdditionalServices", (string)null);
                 });
@@ -123,7 +132,11 @@ namespace OfficeFlow.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Description")
+                    b.Property<string>("DescriptionEn")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("DescriptionPl")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
@@ -140,7 +153,12 @@ namespace OfficeFlow.Infrastructure.Persistence.Migrations
                     b.Property<int>("MinFloorNumber")
                         .HasColumnType("integer");
 
-                    b.Property<string>("Name")
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NamePl")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");

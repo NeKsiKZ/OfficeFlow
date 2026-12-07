@@ -7,7 +7,8 @@ public static class SpaceMappings
 {
     public static SpaceDto ToDto(
         this Space space,
-        string? locationName = null,
+        string? locationNameEn = null,
+        string? locationNamePl = null,
         string? locationCode = null) =>
         space switch
         {
@@ -29,7 +30,8 @@ public static class SpaceMappings
                 null,
                 desk.FloorNumber,
                 desk.LocationId,
-                locationName,
+                locationNameEn,
+                locationNamePl,
                 locationCode),
 
             Room room => new SpaceDto(
@@ -50,7 +52,8 @@ public static class SpaceMappings
                 null,
                 room.FloorNumber,
                 room.LocationId,
-                locationName,
+                locationNameEn,
+                locationNamePl,
                 locationCode),
 
             ParkingSpace parking => new SpaceDto(
@@ -71,7 +74,8 @@ public static class SpaceMappings
                 parking.Level,
                 parking.FloorNumber,
                 parking.LocationId,
-                locationName,
+                locationNameEn,
+                locationNamePl,
                 locationCode),
 
             _ => throw new InvalidOperationException($"Unsupported space type '{space.GetType().Name}'.")

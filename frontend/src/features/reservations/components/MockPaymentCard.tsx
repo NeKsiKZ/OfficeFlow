@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { payReservation } from '../reservationsApi'
 import type { Reservation } from '../types'
 
@@ -60,6 +61,7 @@ export function MockPaymentCard({
   onClose,
   onPaid,
 }: MockPaymentCardProps) {
+  const { t } = useTranslation()
   const [method, setMethod] = useState<MockMethod>('blik')
   const [blikCode, setBlikCode] = useState('')
   const [cardNumber, setCardNumber] = useState('')
@@ -72,28 +74,28 @@ export function MockPaymentCard({
 
   async function handleConfirmPayment() {
     if (method === 'blik' && blikCode.replace(/\D/g, '').length !== 6) {
-      setError('Enter a 6-digit mock BLIK code.')
+      setError(t('payments.validationBlik'))
       return
     }
 
     if (method === 'card') {
       if (cardNumber.replace(/\s/g, '').length < 12) {
-        setError('Enter a mock card number (at least 12 digits).')
+        setError(t('payments.validationCard'))
         return
       }
 
       if (cardholderFirstName.trim().length < 2) {
-        setError('Enter cardholder first name.')
+        setError(t('payments.validationFirstName'))
         return
       }
 
       if (cardholderLastName.trim().length < 2) {
-        setError('Enter cardholder last name.')
+        setError(t('payments.validationLastName'))
         return
       }
 
       if (cvv.replace(/\D/g, '').length !== 3) {
-        setError('Enter a 3-digit CVV.')
+        setError(t('payments.validationCvv'))
         return
       }
     }
@@ -110,7 +112,7 @@ export function MockPaymentCard({
       onPaid(paid)
     } catch (err) {
       setPhase('form')
-      setError(getApiErrorMessage(err, 'Mock payment failed.'))
+      setError(getApiErrorMessage(err, t('payments.failed')))
     } finally {
       setIsPaying(false)
     }
@@ -121,13 +123,13 @@ export function MockPaymentCard({
       <button
         type="button"
         className="of-scrim"
-        aria-label="Close payment simulation"
+        aria-label={t('payments.closeAria')}
         onClick={onClose}
         style={{ zIndex: 60 }}
       />
       <aside
         className="of-drawer of-enter"
-        aria-label="Mock payment"
+        aria-label={t('payments.mockTitle')}
         role="dialog"
         aria-modal="true"
         style={{ zIndex: 61 }}
@@ -135,9 +137,9 @@ export function MockPaymentCard({
         <div className="flex items-start justify-between gap-3 border-b border-[color:var(--of-separator)] px-5 py-4">
           <div className="min-w-0">
             <p className="of-section-index">[ LEDGER / PAY ]</p>
-            <h2 className="of-title mt-1 truncate">Mock payment</h2>
+            <h2 className="of-title mt-1 truncate">{t('payments.mockTitle')}</h2>
             <p className="mt-1 font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-ink-400">
-              Simulation only // no real charge
+              {t('payments.mockSubtitle')}
             </p>
           </div>
           <button
@@ -145,26 +147,25 @@ export function MockPaymentCard({
             onClick={onClose}
             className="of-btn-ghost shrink-0 px-2.5 py-1.5 text-[0.8125rem]"
           >
-            Close
+            {t('common.close')}
           </button>
         </div>
 
         <div className="of-sheet-body flex-1 space-y-4 px-5 py-4">
           <div className="of-grid-frame grid-cols-1">
             <div className="of-grid-cell space-y-2 p-4">
-              <p className="of-caption">Space</p>
+              <p className="of-caption">{t('payments.space')}</p>
               <p className="text-[0.9375rem] font-medium text-ink-900">
                 {target.spaceName}
               </p>
-              <p className="of-caption pt-2">Amount due</p>
+              <p className="of-caption pt-2">{t('payments.amountDue')}</p>
               <p className="of-ledger-num font-display text-2xl font-semibold tracking-[-0.02em] text-brand-600">
                 {target.totalCostAmount.toFixed(2)} {target.currency}
               </p>
               <p className="of-caption pt-2">
-                Pay by{' '}
-                <span className="of-ledger-num text-ink-900">
-                  {formatDateTime(target.paymentDueAtUtc)}
-                </span>
+                {t('payments.payBy', {
+                  date: formatDateTime(target.paymentDueAtUtc),
+                })}
               </p>
             </div>
           </div>
@@ -174,15 +175,15 @@ export function MockPaymentCard({
               <p className="font-mono text-[0.6875rem] uppercase tracking-[0.14em]">
                 ■ PAID
               </p>
-              <p>Mock payment completed. Reservation is marked as paid.</p>
+              <p>{t('payments.completed')}</p>
             </div>
           ) : null}
 
           {phase === 'processing' ? (
             <div className="of-grid-cell space-y-2 border border-[color:var(--of-separator)] p-4">
-              <p className="of-caption">Gateway</p>
+              <p className="of-caption">{t('payments.gateway')}</p>
               <p className="font-mono text-sm uppercase tracking-[0.12em] text-ink-900">
-                Contacting mock PSP…
+                {t('payments.contacting')}
               </p>
             </div>
           ) : null}
@@ -190,7 +191,7 @@ export function MockPaymentCard({
           {phase === 'form' ? (
             <>
               <div className="space-y-2">
-                <p className="of-label">Payment method</p>
+                <p className="of-label">{t('payments.method')}</p>
                 <div className="of-grid-frame grid-cols-2">
                   <button
                     type="button"
@@ -202,7 +203,7 @@ export function MockPaymentCard({
                     onClick={() => setMethod('blik')}
                   >
                     <span className="of-stamp-brand">BLIK</span>
-                    <p className="of-caption mt-2">6-digit mock code</p>
+                    <p className="of-caption mt-2">{t('payments.blikHint')}</p>
                   </button>
                   <button
                     type="button"
@@ -214,14 +215,14 @@ export function MockPaymentCard({
                     onClick={() => setMethod('card')}
                   >
                     <span className="of-stamp">CARD</span>
-                    <p className="of-caption mt-2">Mock pan digits</p>
+                    <p className="of-caption mt-2">{t('payments.cardHint')}</p>
                   </button>
                 </div>
               </div>
 
               {method === 'blik' ? (
                 <label className="block space-y-1.5">
-                  <span className="of-label">BLIK code</span>
+                  <span className="of-label">{t('payments.blikCode')}</span>
                   <input
                     inputMode="numeric"
                     autoComplete="one-time-code"
@@ -237,7 +238,7 @@ export function MockPaymentCard({
               ) : (
                 <div className="space-y-3">
                   <label className="block space-y-1.5">
-                    <span className="of-label">Card number</span>
+                    <span className="of-label">{t('payments.cardNumber')}</span>
                     <input
                       inputMode="numeric"
                       autoComplete="cc-number"
@@ -257,7 +258,7 @@ export function MockPaymentCard({
                   <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-3">
                       <label className="block space-y-1.5">
-                        <span className="of-label">First name</span>
+                        <span className="of-label">{t('payments.firstName')}</span>
                         <input
                           autoComplete="cc-given-name"
                           placeholder="Jan"
@@ -269,7 +270,7 @@ export function MockPaymentCard({
                         />
                       </label>
                       <label className="block space-y-1.5">
-                        <span className="of-label">Last name</span>
+                        <span className="of-label">{t('payments.lastName')}</span>
                         <input
                           autoComplete="cc-family-name"
                           placeholder="Kowalski"
@@ -282,7 +283,7 @@ export function MockPaymentCard({
                       </label>
                     </div>
                     <label className="block max-w-[5.5rem] space-y-1.5">
-                      <span className="of-label">CVV</span>
+                      <span className="of-label">{t('payments.cvv')}</span>
                       <input
                         inputMode="numeric"
                         autoComplete="cc-csc"
@@ -301,10 +302,7 @@ export function MockPaymentCard({
                 </div>
               )}
 
-              <p className="of-caption">
-                Any valid-looking values work — this only calls the mock pay
-                endpoint.
-              </p>
+              <p className="of-caption">{t('payments.hint')}</p>
 
               {error ? (
                 <div className="of-alert-error" role="alert">
@@ -322,7 +320,7 @@ export function MockPaymentCard({
               className="of-btn-primary w-full py-3.5"
               onClick={onClose}
             >
-              Done
+              {t('payments.done')}
             </button>
           ) : (
             <>
@@ -333,8 +331,11 @@ export function MockPaymentCard({
                 onClick={() => void handleConfirmPayment()}
               >
                 {isPaying || phase === 'processing'
-                  ? 'Processing…'
-                  : `Pay ${target.totalCostAmount.toFixed(2)} ${target.currency}`}
+                  ? t('payments.processing')
+                  : t('payments.payAmount', {
+                      amount: target.totalCostAmount.toFixed(2),
+                      currency: target.currency,
+                    })}
               </button>
               <button
                 type="button"
@@ -342,7 +343,7 @@ export function MockPaymentCard({
                 disabled={isPaying}
                 onClick={onClose}
               >
-                Cancel
+                {t('common.cancel')}
               </button>
             </>
           )}

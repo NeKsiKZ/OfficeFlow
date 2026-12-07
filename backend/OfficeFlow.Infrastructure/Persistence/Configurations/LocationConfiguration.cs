@@ -12,7 +12,11 @@ internal sealed class LocationConfiguration : IEntityTypeConfiguration<Location>
 
         builder.HasKey(location => location.Id);
 
-        builder.Property(location => location.Name)
+        builder.Property(location => location.NameEn)
+            .HasMaxLength(200)
+            .IsRequired();
+
+        builder.Property(location => location.NamePl)
             .HasMaxLength(200)
             .IsRequired();
 
@@ -26,7 +30,10 @@ internal sealed class LocationConfiguration : IEntityTypeConfiguration<Location>
         builder.Property(location => location.Address)
             .HasMaxLength(500);
 
-        builder.Property(location => location.Description)
+        builder.Property(location => location.DescriptionEn)
+            .HasMaxLength(1000);
+
+        builder.Property(location => location.DescriptionPl)
             .HasMaxLength(1000);
 
         builder.Property(location => location.ImageRelativePath)

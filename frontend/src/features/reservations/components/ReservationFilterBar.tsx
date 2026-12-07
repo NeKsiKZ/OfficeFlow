@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { ReservationStatus } from '../types'
 import type { ReservationFilters } from '../filterReservations'
 
@@ -10,13 +11,15 @@ export function ReservationFilterBar({
   filters,
   onChange,
 }: ReservationFilterBarProps) {
+  const { t } = useTranslation()
+
   return (
     <div className="grid grid-cols-1 gap-4 border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)] p-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 [&>*]:min-w-0">
       <label className="block space-y-1.5">
-        <span className="of-label">Name</span>
+        <span className="of-label">{t('reservations.filterName')}</span>
         <input
           type="search"
-          placeholder="Space name"
+          placeholder={t('reservations.spaceNamePlaceholder')}
           value={filters.name ?? ''}
           onChange={(event) => {
             const value = event.target.value
@@ -30,7 +33,7 @@ export function ReservationFilterBar({
       </label>
 
       <label className="block space-y-1.5">
-        <span className="of-label">From date</span>
+        <span className="of-label">{t('reservations.fromDate')}</span>
         <input
           type="date"
           value={filters.dateFrom ?? ''}
@@ -46,7 +49,7 @@ export function ReservationFilterBar({
       </label>
 
       <label className="block space-y-1.5">
-        <span className="of-label">To date</span>
+        <span className="of-label">{t('reservations.toDate')}</span>
         <input
           type="date"
           value={filters.dateTo ?? ''}
@@ -62,7 +65,7 @@ export function ReservationFilterBar({
       </label>
 
       <label className="block space-y-1.5">
-        <span className="of-label">Min price</span>
+        <span className="of-label">{t('common.minPrice')}</span>
         <input
           type="number"
           min={0}
@@ -81,12 +84,12 @@ export function ReservationFilterBar({
       </label>
 
       <label className="block space-y-1.5">
-        <span className="of-label">Max price</span>
+        <span className="of-label">{t('common.maxPrice')}</span>
         <input
           type="number"
           min={0}
           step="0.01"
-          placeholder="Any"
+          placeholder={t('common.any')}
           value={filters.maxPrice ?? ''}
           onChange={(event) => {
             const value = event.target.value
@@ -100,7 +103,7 @@ export function ReservationFilterBar({
       </label>
 
       <label className="block space-y-1.5">
-        <span className="of-label">Status</span>
+        <span className="of-label">{t('common.status')}</span>
         <select
           value={filters.status ?? ''}
           onChange={(event) => {
@@ -115,24 +118,32 @@ export function ReservationFilterBar({
           }}
           className="of-field"
         >
-          <option value="">All statuses</option>
-          <option value={ReservationStatus.Pending}>Pending</option>
-          <option value={ReservationStatus.Confirmed}>Confirmed</option>
-          <option value={ReservationStatus.Cancelled}>Cancelled</option>
-          <option value={ReservationStatus.Completed}>Completed</option>
+          <option value="">{t('common.allStatuses')}</option>
+          <option value={ReservationStatus.Pending}>
+            {t('reservations.statusPending')}
+          </option>
+          <option value={ReservationStatus.Confirmed}>
+            {t('reservations.statusConfirmed')}
+          </option>
+          <option value={ReservationStatus.Cancelled}>
+            {t('reservations.statusCancelled')}
+          </option>
+          <option value={ReservationStatus.Completed}>
+            {t('reservations.statusCompleted')}
+          </option>
         </select>
       </label>
 
       <div className="block space-y-1.5">
         <span className="of-label invisible select-none" aria-hidden="true">
-          Clear
+          {t('common.clear')}
         </span>
         <button
           type="button"
           onClick={() => onChange({})}
           className="of-btn-field"
         >
-          Clear filters
+          {t('common.clearFilters')}
         </button>
       </div>
     </div>

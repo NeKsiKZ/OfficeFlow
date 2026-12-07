@@ -1,9 +1,11 @@
 export interface Location {
   id: string
-  name: string
+  nameEn: string
+  namePl: string
   code: string
   address: string | null
-  description: string | null
+  descriptionEn: string | null
+  descriptionPl: string | null
   imageUrl: string | null
   minFloorNumber: number
   maxFloorNumber: number

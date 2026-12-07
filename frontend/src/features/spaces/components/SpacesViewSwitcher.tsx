@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 export type SpacesViewMode = 'map' | 'list'
 
 interface SpacesViewSwitcherProps {
@@ -9,11 +11,13 @@ export function SpacesViewSwitcher({
   value,
   onChange,
 }: SpacesViewSwitcherProps) {
+  const { t } = useTranslation()
+
   return (
     <div
       className="inline-flex border border-[color:var(--of-separator)]"
       role="group"
-      aria-label="Spaces view mode"
+      aria-label={t('spaces.viewMode')}
     >
       <button
         type="button"
@@ -24,7 +28,7 @@ export function SpacesViewSwitcher({
         ].join(' ')}
         aria-pressed={value === 'map'}
       >
-        Map
+        {t('spaces.map')}
       </button>
       <button
         type="button"
@@ -35,7 +39,7 @@ export function SpacesViewSwitcher({
         ].join(' ')}
         aria-pressed={value === 'list'}
       >
-        List
+        {t('spaces.list')}
       </button>
     </div>
   )

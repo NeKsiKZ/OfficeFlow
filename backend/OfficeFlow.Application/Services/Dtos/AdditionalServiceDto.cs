@@ -4,8 +4,10 @@ namespace OfficeFlow.Application.Services.Dtos;
 
 public sealed record AdditionalServiceDto(
     Guid Id,
-    string Name,
-    string? Description,
+    string NameEn,
+    string NamePl,
+    string? DescriptionEn,
+    string? DescriptionPl,
     decimal Price,
     string Currency,
     IReadOnlyList<SpaceType> ApplicableSpaceTypes);

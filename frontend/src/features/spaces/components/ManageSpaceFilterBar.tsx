@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { SpaceType } from '../types'
 import type { ManageSpaceFilters } from '../filterSpaces'
 
@@ -10,10 +11,12 @@ export function ManageSpaceFilterBar({
   filters,
   onChange,
 }: ManageSpaceFilterBarProps) {
+  const { t } = useTranslation()
+
   return (
     <div className="grid grid-cols-1 gap-4 border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)] p-4 sm:grid-cols-2 lg:grid-cols-5">
       <label className="block space-y-1.5">
-        <span className="of-label">Type</span>
+        <span className="of-label">{t('common.type')}</span>
         <select
           value={filters.type ?? ''}
           onChange={(event) => {
@@ -25,15 +28,15 @@ export function ManageSpaceFilterBar({
           }}
           className="of-field"
         >
-          <option value="">All types</option>
-          <option value={SpaceType.Desk}>Desk</option>
-          <option value={SpaceType.Room}>Room</option>
-          <option value={SpaceType.ParkingSpace}>Parking</option>
+          <option value="">{t('common.allTypes')}</option>
+          <option value={SpaceType.Desk}>{t('common.desk')}</option>
+          <option value={SpaceType.Room}>{t('common.room')}</option>
+          <option value={SpaceType.ParkingSpace}>{t('common.parking')}</option>
         </select>
       </label>
 
       <label className="block space-y-1.5">
-        <span className="of-label">Min price</span>
+        <span className="of-label">{t('common.minPrice')}</span>
         <input
           type="number"
           min={0}
@@ -52,12 +55,12 @@ export function ManageSpaceFilterBar({
       </label>
 
       <label className="block space-y-1.5">
-        <span className="of-label">Max price</span>
+        <span className="of-label">{t('common.maxPrice')}</span>
         <input
           type="number"
           min={0}
           step="0.01"
-          placeholder="Any"
+          placeholder={t('common.any')}
           value={filters.maxPrice ?? ''}
           onChange={(event) => {
             const value = event.target.value
@@ -71,7 +74,7 @@ export function ManageSpaceFilterBar({
       </label>
 
       <label className="block space-y-1.5">
-        <span className="of-label">Status</span>
+        <span className="of-label">{t('common.status')}</span>
         <select
           value={
             filters.isActive === undefined
@@ -92,22 +95,22 @@ export function ManageSpaceFilterBar({
           }}
           className="of-field"
         >
-          <option value="">All statuses</option>
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
+          <option value="">{t('common.allStatuses')}</option>
+          <option value="active">{t('common.active')}</option>
+          <option value="inactive">{t('common.inactive')}</option>
         </select>
       </label>
 
       <div className="block space-y-1.5">
         <span className="of-label invisible select-none" aria-hidden="true">
-          Clear
+          {t('common.clear')}
         </span>
         <button
           type="button"
           onClick={() => onChange({})}
           className="of-btn-field"
         >
-          Clear filters
+          {t('common.clearFilters')}
         </button>
       </div>
     </div>

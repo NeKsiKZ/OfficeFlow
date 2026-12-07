@@ -1,3 +1,4 @@
+import { localizedFieldsMatchQuery } from '../../i18n/localizedContent'
 import type { SpaceType } from '../spaces/types'
 import type { AdditionalService } from './types'
 
@@ -15,7 +16,10 @@ export function filterServices(
   const nameQuery = filters.name?.trim().toLowerCase()
 
   return services.filter((service) => {
-    if (nameQuery && !service.name.toLowerCase().includes(nameQuery)) {
+    if (
+      nameQuery &&
+      !localizedFieldsMatchQuery(nameQuery, service.nameEn, service.namePl)
+    ) {
       return false
     }
 

@@ -1,5 +1,10 @@
 import axios from 'axios'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  resolveLocalized,
+  resolveLocalizedOptional,
+} from '../../../i18n/localizedContent'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
 import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
@@ -18,7 +23,11 @@ import {
 } from '../types'
 import { ServiceFilterBar } from './ServiceFilterBar'
 
-function getApiErrorMessage(error: unknown, fallback: string): string {
+function getApiErrorMessage(
+  error: unknown,
+  fallback: string,
+  networkError: string,
+): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as
       | { message?: string; errors?: string[] }
@@ -33,7 +42,7 @@ function getApiErrorMessage(error: unknown, fallback: string): string {
     }
 
     if (error.code === 'ERR_NETWORK') {
-      return 'Cannot reach the API. Make sure the backend is running.'
+      return networkError
     }
 
     return error.message
@@ -47,13 +56,16 @@ function getApiErrorMessage(error: unknown, fallback: string): string {
 }
 
 export function ServiceManager() {
+  const { t, i18n } = useTranslation()
   const [services, setServices] = useState<AdditionalService[]>([])
   const [filters, setFilters] = useState<ServiceFilters>({})
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
+  const [nameEn, setNameEn] = useState('')
+  const [namePl, setNamePl] = useState('')
+  const [descriptionEn, setDescriptionEn] = useState('')
+  const [descriptionPl, setDescriptionPl] = useState('')
   const [price, setPrice] = useState('')
   const [applicableSpaceTypes, setApplicableSpaceTypes] = useState<SpaceType[]>([
     ...ALL_SPACE_TYPES,
@@ -77,20 +89,28 @@ export function ServiceManager() {
       const data = await fetchServices()
       setServices(data)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not load services.'))
+      setError(
+        getApiErrorMessage(
+          err,
+          t('services.loadFailed'),
+          t('common.networkError'),
+        ),
+      )
       setServices([])
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     void loadServices()
   }, [loadServices])
 
   function resetForm() {
-    setName('')
-    setDescription('')
+    setNameEn('')
+    setNamePl('')
+    setDescriptionEn('')
+    setDescriptionPl('')
     setPrice('')
     setApplicableSpaceTypes([...ALL_SPACE_TYPES])
     setFormError(null)
@@ -110,18 +130,23 @@ export function ServiceManager() {
     setActionError(null)
 
     const parsedPrice = Number(price)
-    if (!name.trim()) {
-      setFormError('Name is required.')
+    if (!nameEn.trim()) {
+      setFormError(t('services.nameEnRequired'))
+      return
+    }
+
+    if (!namePl.trim()) {
+      setFormError(t('services.namePlRequired'))
       return
     }
 
     if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-      setFormError('Price must be greater than zero.')
+      setFormError(t('services.pricePositive'))
       return
     }
 
     if (applicableSpaceTypes.length === 0) {
-      setFormError('Select at least one space type.')
+      setFormError(t('services.selectSpaceType'))
       return
     }
 
@@ -129,9 +154,11 @@ export function ServiceManager() {
 
     try {
       await createService({
-        name: name.trim(),
+        nameEn: nameEn.trim(),
+        namePl: namePl.trim(),
         price: parsedPrice,
-        description: description.trim() || null,
+        descriptionEn: descriptionEn.trim() || null,
+        descriptionPl: descriptionPl.trim() || null,
         currency: 'PLN',
         applicableSpaceTypes,
       })
@@ -139,7 +166,13 @@ export function ServiceManager() {
       setIsFormOpen(false)
       await loadServices()
     } catch (err) {
-      setFormError(getApiErrorMessage(err, 'Could not create service.'))
+      setFormError(
+        getApiErrorMessage(
+          err,
+          t('services.createFailed'),
+          t('common.networkError'),
+        ),
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -147,7 +180,7 @@ export function ServiceManager() {
 
   async function handleDelete(id: string, serviceName: string) {
     const confirmed = window.confirm(
-      `Delete service "${serviceName}"? This cannot be undone.`,
+      t('services.deleteConfirm', { name: serviceName }),
     )
     if (!confirmed) {
       return
@@ -160,7 +193,13 @@ export function ServiceManager() {
       await deleteService(id)
       await loadServices()
     } catch (err) {
-      setActionError(getApiErrorMessage(err, 'Could not delete service.'))
+      setActionError(
+        getApiErrorMessage(
+          err,
+          t('services.deleteFailed'),
+          t('common.networkError'),
+        ),
+      )
     } finally {
       setDeletingId(null)
     }
@@ -170,8 +209,8 @@ export function ServiceManager() {
     <section className="space-y-6">
       <PageHeader
         index="[06]"
-        title="Service management"
-        description="Manage optional add-ons and assign them to desk, room, or parking reservations."
+        title={t('services.manageTitle')}
+        description={t('services.manageDescription')}
         action={
           <button
             type="button"
@@ -181,7 +220,7 @@ export function ServiceManager() {
             }}
             className={isFormOpen ? 'of-btn-secondary' : 'of-btn-primary'}
           >
-            {isFormOpen ? 'Cancel' : 'Add service'}
+            {isFormOpen ? t('common.cancel') : t('services.addService')}
           </button>
         }
       />
@@ -193,19 +232,31 @@ export function ServiceManager() {
         >
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="block space-y-1.5 sm:col-span-1">
-              <span className="of-label">Name</span>
+              <span className="of-label">{t('common.nameEn')}</span>
               <input
                 type="text"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
+                value={nameEn}
+                onChange={(event) => setNameEn(event.target.value)}
                 className="of-field"
-                placeholder="e.g. Parking podziemny"
+                placeholder={t('services.nameEnPlaceholder')}
+                required
+              />
+            </label>
+
+            <label className="block space-y-1.5 sm:col-span-1">
+              <span className="of-label">{t('common.namePl')}</span>
+              <input
+                type="text"
+                value={namePl}
+                onChange={(event) => setNamePl(event.target.value)}
+                className="of-field"
+                placeholder={t('services.namePlPlaceholder')}
                 required
               />
             </label>
 
             <label className="block space-y-1.5">
-              <span className="of-label">Price (PLN)</span>
+              <span className="of-label">{t('services.pricePln')}</span>
               <input
                 type="number"
                 min="0.01"
@@ -219,22 +270,31 @@ export function ServiceManager() {
             </label>
 
             <label className="block space-y-1.5 sm:col-span-3">
-              <span className="of-label">Description</span>
+              <span className="of-label">{t('common.descriptionEn')}</span>
               <input
                 type="text"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
+                value={descriptionEn}
+                onChange={(event) => setDescriptionEn(event.target.value)}
                 className="of-field"
-                placeholder="Optional details"
+                placeholder={t('services.descriptionEnPlaceholder')}
+              />
+            </label>
+
+            <label className="block space-y-1.5 sm:col-span-3">
+              <span className="of-label">{t('common.descriptionPl')}</span>
+              <input
+                type="text"
+                value={descriptionPl}
+                onChange={(event) => setDescriptionPl(event.target.value)}
+                className="of-field"
+                placeholder={t('services.descriptionPlPlaceholder')}
               />
             </label>
           </div>
 
           <fieldset className="space-y-2">
-            <legend className="of-label">Available for</legend>
-            <p className="of-caption">
-              Choose which space types can include this add-on.
-            </p>
+            <legend className="of-label">{t('services.availableFor')}</legend>
+            <p className="of-caption">{t('services.availableForHint')}</p>
             <div className="flex flex-wrap gap-2">
               {ALL_SPACE_TYPES.map((spaceType) => {
                 const checked = applicableSpaceTypes.includes(spaceType)
@@ -272,7 +332,7 @@ export function ServiceManager() {
             disabled={isSubmitting}
             className="of-btn-primary"
           >
-            {isSubmitting ? 'Saving...' : 'Save service'}
+            {isSubmitting ? t('common.saving') : t('services.saveService')}
           </button>
         </form>
       ) : null}
@@ -285,19 +345,19 @@ export function ServiceManager() {
         <ServiceFilterBar filters={filters} onChange={setFilters} />
       ) : null}
 
-      {isLoading ? <LoadingBlock label="Loading services..." /> : null}
+      {isLoading ? <LoadingBlock label={t('services.loading')} /> : null}
 
       {error ? (
         <StatusBlock
           tone="error"
-          title="Could not load services"
+          title={t('services.loadErrorTitle')}
           action={
             <button
               type="button"
               onClick={() => void loadServices()}
               className="of-btn-primary"
             >
-              Try again
+              {t('common.tryAgain')}
             </button>
           }
         >
@@ -311,11 +371,11 @@ export function ServiceManager() {
             <table className="min-w-full divide-y divide-[color:var(--of-separator)] text-left text-[0.875rem]">
               <thead className="bg-[color:var(--of-bg)] text-ink-400">
                 <tr>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Name</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Description</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Space types</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Price</th>
-                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Actions</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.name')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.description')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('services.spaceTypes')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.price')}</th>
+                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[color:var(--of-separator)]">
@@ -325,7 +385,7 @@ export function ServiceManager() {
                       colSpan={5}
                       className="px-4 py-10 text-center text-ink-400"
                     >
-                      No additional services yet.
+                      {t('services.empty')}
                     </td>
                   </tr>
                 ) : filteredServices.length === 0 ? (
@@ -334,17 +394,25 @@ export function ServiceManager() {
                       colSpan={5}
                       className="px-4 py-10 text-center text-ink-400"
                     >
-                      No services match the selected filters.
+                      {t('services.noMatchFilters')}
                     </td>
                   </tr>
                 ) : (
                   pagination.items.map((service) => (
                     <tr key={service.id} className="of-row text-ink-800">
                       <td className="px-4 py-3 font-medium tracking-[-0.01em]">
-                        {service.name}
+                        {resolveLocalized(
+                          service.nameEn,
+                          service.namePl,
+                          i18n.language,
+                        )}
                       </td>
                       <td className="px-4 py-3 text-ink-500">
-                        {service.description ?? '—'}
+                        {resolveLocalizedOptional(
+                          service.descriptionEn,
+                          service.descriptionPl,
+                          i18n.language,
+                        ) ?? '—'}
                       </td>
                       <td className="px-4 py-3 text-ink-600">
                         {formatApplicableSpaceTypes(service)}
@@ -356,12 +424,21 @@ export function ServiceManager() {
                         <button
                           type="button"
                           onClick={() =>
-                            void handleDelete(service.id, service.name)
+                            void handleDelete(
+                              service.id,
+                              resolveLocalized(
+                                service.nameEn,
+                                service.namePl,
+                                i18n.language,
+                              ),
+                            )
                           }
                           disabled={deletingId === service.id}
                           className="of-btn-danger"
                         >
-                          {deletingId === service.id ? 'Deleting...' : 'Delete'}
+                          {deletingId === service.id
+                            ? t('common.deleting')
+                            : t('common.delete')}
                         </button>
                       </td>
                     </tr>
@@ -377,10 +454,12 @@ export function ServiceManager() {
               totalItems={pagination.totalItems}
               from={pagination.from}
               to={pagination.to}
+              pageSize={pagination.pageSize}
               canGoPrev={pagination.canGoPrev}
               canGoNext={pagination.canGoNext}
               onPrev={pagination.goPrev}
               onNext={pagination.goNext}
+              onPageSizeChange={pagination.setPageSize}
             />
           ) : null}
         </div>

@@ -41,10 +41,12 @@ public sealed class ServicesController : ControllerBase
     {
         var result = await _mediator.Send(
             new CreateServiceCommand(
-                request.Name,
+                request.NameEn,
+                request.NamePl,
                 request.Price,
                 request.ApplicableSpaceTypes,
-                request.Description,
+                request.DescriptionEn,
+                request.DescriptionPl,
                 request.Currency ?? "PLN"),
             cancellationToken);
 
@@ -64,8 +66,10 @@ public sealed class ServicesController : ControllerBase
 }
 
 public sealed record CreateServiceRequest(
-    string Name,
+    string NameEn,
+    string NamePl,
     decimal Price,
     IReadOnlyList<SpaceType> ApplicableSpaceTypes,
-    string? Description = null,
+    string? DescriptionEn = null,
+    string? DescriptionPl = null,
     string? Currency = "PLN");

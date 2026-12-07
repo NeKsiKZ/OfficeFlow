@@ -19,7 +19,7 @@ public sealed class AdditionalServiceRepository : IAdditionalServiceRepository
     {
         return await _dbContext.AdditionalServices
             .AsNoTracking()
-            .OrderBy(service => service.Name)
+            .OrderBy(service => service.NameEn)
             .ToListAsync(cancellationToken);
     }
 

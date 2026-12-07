@@ -16,12 +16,21 @@ public sealed class CreateLocationCommandHandlerTests
         var handler = new CreateLocationCommandHandler(repository, unitOfWork);
 
         var result = await handler.Handle(
-            new CreateLocationCommand("East Wing", "EAST", "Gdańsk", "Secondary site"),
+            new CreateLocationCommand(
+                "East Wing",
+                "Skrzydło Wschodnie",
+                "EAST",
+                "Gdańsk",
+                "Secondary site",
+                "Druga lokalizacja"),
             CancellationToken.None);
 
-        result.Name.Should().Be("East Wing");
+        result.NameEn.Should().Be("East Wing");
+        result.NamePl.Should().Be("Skrzydło Wschodnie");
         result.Code.Should().Be("EAST");
         result.Address.Should().Be("Gdańsk");
+        result.DescriptionEn.Should().Be("Secondary site");
+        result.DescriptionPl.Should().Be("Druga lokalizacja");
         repository.Items.Should().ContainSingle(location => location.Code == "EAST");
         unitOfWork.SaveCount.Should().Be(1);
     }
@@ -30,11 +39,12 @@ public sealed class CreateLocationCommandHandlerTests
     public async Task Handle_RejectsDuplicateCode()
     {
         var repository = new FakeLocationRepository();
-        repository.Items.Add(new Location("Existing", "EAST", createdAtUtc: DateTime.UtcNow));
+        repository.Items.Add(
+            new Location("Existing", "Istniejąca", "EAST", createdAtUtc: DateTime.UtcNow));
         var handler = new CreateLocationCommandHandler(repository, new FakeUnitOfWork());
 
         var act = () => handler.Handle(
-            new CreateLocationCommand("Other", "east"),
+            new CreateLocationCommand("Other", "Inna", "east"),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<DomainException>()

@@ -4,6 +4,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useTheme } from '../../../theme/ThemeProvider'
 import { getCampusMapPalette } from '../campusMapPalette'
 import {
@@ -413,11 +414,12 @@ export function CampusMapCanvas({
 }
 
 function SpaceHoverTooltip({ space }: { space: FloorMapSpace }) {
+  const { t } = useTranslation()
   const centroid = polygonCentroid(space.polygon)
   const area =
     space.areaSquareMeters != null
       ? `${space.areaSquareMeters} m²`
-      : 'Area n/a'
+      : t('spaces.areaNa')
 
   return (
     <div

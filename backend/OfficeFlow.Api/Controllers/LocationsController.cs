@@ -62,10 +62,12 @@ public sealed class LocationsController : ControllerBase
     {
         var result = await _mediator.Send(
             new CreateLocationCommand(
-                request.Name,
+                request.NameEn,
+                request.NamePl,
                 request.Code,
                 request.Address,
-                request.Description,
+                request.DescriptionEn,
+                request.DescriptionPl,
                 request.MinFloorNumber,
                 request.MaxFloorNumber,
                 request.AutoConfirmReservations),
@@ -87,9 +89,11 @@ public sealed class LocationsController : ControllerBase
         var result = await _mediator.Send(
             new UpdateLocationCommand(
                 id,
-                request.Name,
+                request.NameEn,
+                request.NamePl,
                 request.Address,
-                request.Description,
+                request.DescriptionEn,
+                request.DescriptionPl,
                 request.IsActive,
                 request.MinFloorNumber,
                 request.MaxFloorNumber,
@@ -150,18 +154,22 @@ public sealed class LocationsController : ControllerBase
 }
 
 public sealed record CreateLocationRequest(
-    string Name,
+    string NameEn,
+    string NamePl,
     string Code,
     string? Address = null,
-    string? Description = null,
+    string? DescriptionEn = null,
+    string? DescriptionPl = null,
     int MinFloorNumber = Location.DefaultMinFloorNumber,
     int MaxFloorNumber = Location.DefaultMaxFloorNumber,
     bool AutoConfirmReservations = false);
 
 public sealed record UpdateLocationRequest(
-    string Name,
+    string NameEn,
+    string NamePl,
     string? Address = null,
-    string? Description = null,
+    string? DescriptionEn = null,
+    string? DescriptionPl = null,
     bool IsActive = true,
     int? MinFloorNumber = null,
     int? MaxFloorNumber = null,

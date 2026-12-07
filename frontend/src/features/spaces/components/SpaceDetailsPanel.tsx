@@ -1,5 +1,10 @@
 import axios from 'axios'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  resolveLocalized,
+  resolveLocalizedOptional,
+} from '../../../i18n/localizedContent'
 import {
   buildMonthlyPeriodIso,
   defaultHourlyEndValue,
@@ -85,10 +90,6 @@ function getApiErrorMessage(error: unknown): string {
       return data.message
     }
 
-    if (error.code === 'ERR_NETWORK') {
-      return 'Cannot reach the API. Make sure the backend is running.'
-    }
-
     return error.message
   }
 
@@ -96,7 +97,7 @@ function getApiErrorMessage(error: unknown): string {
     return error.message
   }
 
-  return 'Reservation could not be created.'
+  return ''
 }
 
 export function SpaceDetailsPanel({
@@ -104,6 +105,7 @@ export function SpaceDetailsPanel({
   onClose,
   onReservationCreated,
 }: SpaceDetailsPanelProps) {
+  const { t, i18n } = useTranslation()
   const isOpen = space != null
   const monthly = space ? isMonthlySpace(space) : false
 
@@ -179,7 +181,8 @@ export function SpaceDetailsPanel({
         }
       } catch (error) {
         if (isActive) {
-          const message = getApiErrorMessage(error)
+          const message =
+            getApiErrorMessage(error) || t('spaces.createFailedReservation')
           setTenantsError(message)
           setServicesError(message)
           setTenants([])
@@ -198,7 +201,7 @@ export function SpaceDetailsPanel({
     return () => {
       isActive = false
     }
-  }, [isOpen, mode])
+  }, [isOpen, mode, t])
 
   const monthlyPeriodPreview = useMemo(() => {
     if (!monthly) {
@@ -299,7 +302,7 @@ export function SpaceDetailsPanel({
       setCreatedReservation(created)
       setShowPaymentCard(false)
       setPaySuccessMessage(null)
-      setSuccessMessage('Reservation created. Pay now to secure the booking.')
+      setSuccessMessage(t('spaces.createdPayNow'))
       setMode('details')
       setTenantId('')
       setSelectedServiceIds([])
@@ -309,7 +312,9 @@ export function SpaceDetailsPanel({
       setMonthCount(1)
       onReservationCreated?.(created)
     } catch (error) {
-      setSubmitError(getApiErrorMessage(error))
+      setSubmitError(
+        getApiErrorMessage(error) || t('spaces.createFailedReservation'),
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -327,8 +332,8 @@ export function SpaceDetailsPanel({
       paidAtUtc: paid.paidAtUtc,
       status: paid.status,
     })
-    setPaySuccessMessage('Payment completed successfully.')
-    setSuccessMessage('Reservation created and paid.')
+    setPaySuccessMessage(t('spaces.paymentCompleted'))
+    setSuccessMessage(t('spaces.createdAndPaid'))
     setShowPaymentCard(false)
   }
 
@@ -351,12 +356,12 @@ export function SpaceDetailsPanel({
       <button
         type="button"
         className="of-scrim"
-        aria-label="Close space drawer"
+        aria-label={t('spaces.detailCloseAria')}
         onClick={handleClose}
       />
       <aside
         className="of-drawer of-enter"
-        aria-label="Space summary"
+        aria-label={t('spaces.detailSummaryAria')}
         role="dialog"
         aria-modal="true"
       >
@@ -364,7 +369,7 @@ export function SpaceDetailsPanel({
           <div className="min-w-0">
             <p className="of-section-index">[ DRAWING / DETAIL ]</p>
             <h2 className="of-title mt-1 truncate">
-              {mode === 'form' ? 'New reservation' : space.name}
+              {mode === 'form' ? t('spaces.newReservation') : space.name}
             </h2>
             <p className="mt-1 font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-ink-400">
               {space.code}
@@ -378,7 +383,7 @@ export function SpaceDetailsPanel({
             onClick={handleClose}
             className="of-btn-ghost shrink-0 px-2.5 py-1.5 text-[0.8125rem]"
           >
-            Close
+            {t('common.close')}
           </button>
         </div>
 
@@ -399,13 +404,12 @@ export function SpaceDetailsPanel({
               <div className="of-grid-frame grid-cols-1">
                 <div className="of-grid-cell space-y-2 p-4">
                   <p className="of-caption">
-                    Payment due by{' '}
-                    <span className="of-ledger-num text-ink-900">
-                      {new Intl.DateTimeFormat(undefined, {
+                    {t('spaces.paymentDueBy', {
+                      date: new Intl.DateTimeFormat(undefined, {
                         dateStyle: 'medium',
                         timeStyle: 'short',
-                      }).format(new Date(createdReservation.paymentDueAtUtc))}
-                    </span>
+                      }).format(new Date(createdReservation.paymentDueAtUtc)),
+                    })}
                   </p>
                   <p className="font-mono text-base font-semibold tracking-[-0.01em] text-brand-600">
                     {createdReservation.totalCostAmount.toFixed(2)}{' '}
@@ -433,14 +437,17 @@ export function SpaceDetailsPanel({
             </div>
 
             <div className="space-y-3 border-t border-[color:var(--of-separator)] pt-4">
-              <DetailRow label="Type" value={getSpaceTypeLabel(space.type)} />
-              <DetailRow label="Code" value={space.code} />
               <DetailRow
-                label="Floor"
+                label={t('common.type')}
+                value={getSpaceTypeLabel(space.type)}
+              />
+              <DetailRow label={t('common.code')} value={space.code} />
+              <DetailRow
+                label={t('common.floor')}
                 value={formatFloorLabel(space.floorNumber)}
               />
               <DetailRow
-                label="Rate"
+                label={t('spaces.rate')}
                 value={formatSpaceRate(space)}
                 emphasis
               />
@@ -449,26 +456,31 @@ export function SpaceDetailsPanel({
             {mode === 'details' ? (
               <div className="space-y-3 border-t border-[color:var(--of-separator)] pt-4">
                 {space.description ? (
-                  <DetailRow label="Description" value={space.description} />
+                  <DetailRow
+                    label={t('common.description')}
+                    value={space.description}
+                  />
                 ) : null}
                 {space.capacity != null ? (
                   <DetailRow
-                    label="Capacity"
-                    value={`${space.capacity} people`}
+                    label={t('spaces.capacity')}
+                    value={t('spaces.people', { count: space.capacity })}
                   />
                 ) : null}
                 {space.areaSquareMeters != null ? (
                   <DetailRow
-                    label="Area"
+                    label={t('spaces.area')}
                     value={`${space.areaSquareMeters} m²`}
                   />
                 ) : null}
                 {space.spotNumber ? (
-                  <DetailRow label="Spot" value={space.spotNumber} />
+                  <DetailRow label={t('spaces.spot')} value={space.spotNumber} />
                 ) : null}
                 <DetailRow
-                  label="Status"
-                  value={space.isActive ? 'Available' : 'Inactive'}
+                  label={t('common.status')}
+                  value={
+                    space.isActive ? t('common.available') : t('common.inactive')
+                  }
                 />
               </div>
             ) : (
@@ -478,7 +490,7 @@ export function SpaceDetailsPanel({
                 onSubmit={handleSubmit}
               >
                 <label className="block space-y-1.5">
-                  <span className="of-label">Najemca</span>
+                  <span className="of-label">{t('spaces.tenant')}</span>
                   <select
                     required
                     value={tenantId}
@@ -487,10 +499,10 @@ export function SpaceDetailsPanel({
                     className="of-field"
                   >
                     {isLoadingTenants ? (
-                      <option value="">Loading tenants...</option>
+                      <option value="">{t('spaces.loadingTenants')}</option>
                     ) : null}
                     {!isLoadingTenants && tenants.length === 0 ? (
-                      <option value="">No tenants available</option>
+                      <option value="">{t('spaces.noTenants')}</option>
                     ) : null}
                     {tenants.map((tenant) => (
                       <option key={tenant.id} value={tenant.id}>
@@ -506,13 +518,10 @@ export function SpaceDetailsPanel({
 
                 {monthly ? (
                   <>
-                    <p className="of-caption">
-                      Rooms are billed per calendar month. Choose a start date
-                      and how many months to rent.
-                    </p>
+                    <p className="of-caption">{t('spaces.roomBillingHint')}</p>
 
                     <label className="block space-y-1.5">
-                      <span className="of-label">Start date</span>
+                      <span className="of-label">{t('spaces.startDate')}</span>
                       <input
                         required
                         type="date"
@@ -526,7 +535,7 @@ export function SpaceDetailsPanel({
                     </label>
 
                     <label className="block space-y-1.5">
-                      <span className="of-label">Duration</span>
+                      <span className="of-label">{t('spaces.duration')}</span>
                       <select
                         required
                         value={monthCount}
@@ -546,19 +555,18 @@ export function SpaceDetailsPanel({
                     {monthlyPeriodPreview ? (
                       <div className="of-alert-info space-y-1">
                         <p>
-                          Ends{' '}
-                          <span className="font-semibold text-ink-900">
-                            {formatUtcDateLabel(monthlyPeriodPreview.endTime)}
-                          </span>{' '}
-                          (UTC calendar)
+                          {t('spaces.endsUtc', {
+                            date: formatUtcDateLabel(
+                              monthlyPeriodPreview.endTime,
+                            ),
+                          })}
                         </p>
                         {estimatedTotal != null ? (
                           <p>
-                            Estimated total:{' '}
-                            <span className="font-semibold text-brand-600">
-                              {estimatedTotal.toFixed(2)}{' '}
-                              {space.currency ?? 'PLN'}
-                            </span>
+                            {t('spaces.estimatedTotal', {
+                              amount: estimatedTotal.toFixed(2),
+                              currency: space.currency ?? 'PLN',
+                            })}
                           </p>
                         ) : null}
                       </div>
@@ -566,12 +574,10 @@ export function SpaceDetailsPanel({
                   </>
                 ) : (
                   <>
-                    <p className="of-caption">
-                      Hourly booking: 1–12 hours. End must be after start.
-                    </p>
+                    <p className="of-caption">{t('spaces.hourlyBillingHint')}</p>
 
                     <label className="block space-y-1.5">
-                      <span className="of-label">Start</span>
+                      <span className="of-label">{t('spaces.start')}</span>
                       <input
                         required
                         type="datetime-local"
@@ -582,7 +588,7 @@ export function SpaceDetailsPanel({
                     </label>
 
                     <label className="block space-y-1.5">
-                      <span className="of-label">End</span>
+                      <span className="of-label">{t('spaces.end')}</span>
                       <input
                         required
                         type="datetime-local"
@@ -595,19 +601,21 @@ export function SpaceDetailsPanel({
 
                     {estimatedTotal != null ? (
                       <div className="of-alert-info">
-                        Estimated total:{' '}
-                        <span className="font-semibold text-brand-600">
-                          {estimatedTotal.toFixed(2)} {space.currency ?? 'PLN'}
-                        </span>
+                        {t('spaces.estimatedTotal', {
+                          amount: estimatedTotal.toFixed(2),
+                          currency: space.currency ?? 'PLN',
+                        })}
                       </div>
                     ) : null}
                   </>
                 )}
 
                 <fieldset className="space-y-2">
-                  <legend className="of-label">Additional services</legend>
+                  <legend className="of-label">
+                    {t('spaces.additionalServices')}
+                  </legend>
                   {isLoadingServices ? (
-                    <p className="of-caption">Loading services...</p>
+                    <p className="of-caption">{t('spaces.loadingServices')}</p>
                   ) : null}
                   {servicesError ? (
                     <p className="of-alert-error">{servicesError}</p>
@@ -616,7 +624,7 @@ export function SpaceDetailsPanel({
                   !servicesError &&
                   availableServices.length === 0 ? (
                     <p className="of-caption">
-                      No optional services for this space type.
+                      {t('spaces.noOptionalServices')}
                     </p>
                   ) : null}
                   {!isLoadingServices && availableServices.length > 0 ? (
@@ -636,14 +644,27 @@ export function SpaceDetailsPanel({
                             />
                             <span className="min-w-0 flex-1">
                               <span className="block text-[0.9375rem] font-medium tracking-[-0.01em] text-ink-900">
-                                {service.name} —{' '}
+                                {resolveLocalized(
+                                  service.nameEn,
+                                  service.namePl,
+                                  i18n.language,
+                                )}{' '}
+                                —{' '}
                                 {formatServicePrice(service, {
                                   perMonth: monthly,
                                 })}
                               </span>
-                              {service.description ? (
+                              {resolveLocalizedOptional(
+                                service.descriptionEn,
+                                service.descriptionPl,
+                                i18n.language,
+                              ) ? (
                                 <span className="of-caption mt-0.5 block">
-                                  {service.description}
+                                  {resolveLocalizedOptional(
+                                    service.descriptionEn,
+                                    service.descriptionPl,
+                                    i18n.language,
+                                  )}
                                 </span>
                               ) : null}
                             </span>
@@ -652,14 +673,15 @@ export function SpaceDetailsPanel({
                       })}
                       {selectedServiceIds.length > 0 ? (
                         <p className="of-caption pt-1">
-                          Selected add-ons:{' '}
-                          <span className="font-semibold text-brand-600">
-                            {selectedServicesTotal.toFixed(2)} PLN
-                          </span>
+                          {t('spaces.selectedAddons', {
+                            amount: selectedServicesTotal.toFixed(2),
+                            currency: 'PLN',
+                          })}
                           {monthly ? (
                             <span>
                               {' '}
-                              ({serviceUnitTotal.toFixed(2)} × {monthCount} mo)
+                              ({serviceUnitTotal.toFixed(2)}
+                              {t('spaces.monthsShort', { count: monthCount })})
                             </span>
                           ) : null}
                         </p>
@@ -690,14 +712,18 @@ export function SpaceDetailsPanel({
                   disabled={!createdReservation.reservationId}
                   onClick={() => setShowPaymentCard(true)}
                 >
-                  {`Pay now · ${createdReservation.totalCostAmount.toFixed(2)} ${createdReservation.currency}`}
+                  {t('spaces.payNowAmount', {
+                    amount: createdReservation.totalCostAmount.toFixed(2),
+                    currency: createdReservation.currency,
+                  })}
                 </button>
                 <p className="of-caption text-center">
-                  Due by{' '}
-                  {new Intl.DateTimeFormat(undefined, {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  }).format(new Date(createdReservation.paymentDueAtUtc))}
+                  {t('spaces.dueBy', {
+                    date: new Intl.DateTimeFormat(undefined, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }).format(new Date(createdReservation.paymentDueAtUtc)),
+                  })}
                 </p>
                 <button
                   type="button"
@@ -709,7 +735,7 @@ export function SpaceDetailsPanel({
                   }}
                   className="of-btn-secondary w-full"
                 >
-                  Reserve another
+                  {t('spaces.reserveAnother')}
                 </button>
               </>
             ) : mode === 'details' ? (
@@ -726,7 +752,7 @@ export function SpaceDetailsPanel({
                 }}
                 className="of-btn-accent w-full py-3.5"
               >
-                Reserve
+                {t('spaces.reserve')}
               </button>
             ) : (
               <>
@@ -741,7 +767,9 @@ export function SpaceDetailsPanel({
                   }
                   className="of-btn-accent w-full py-3.5"
                 >
-                  {isSubmitting ? 'Saving...' : 'Confirm reservation'}
+                  {isSubmitting
+                    ? t('common.saving')
+                    : t('spaces.confirmReservation')}
                 </button>
                 <button
                   type="button"
@@ -751,7 +779,7 @@ export function SpaceDetailsPanel({
                   }}
                   className="of-btn-secondary w-full"
                 >
-                  Anuluj
+                  {t('common.cancel')}
                 </button>
               </>
             )}

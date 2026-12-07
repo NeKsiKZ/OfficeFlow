@@ -2,10 +2,12 @@ namespace OfficeFlow.Application.Locations.Dtos;
 
 public sealed record LocationDto(
     Guid Id,
-    string Name,
+    string NameEn,
+    string NamePl,
     string Code,
     string? Address,
-    string? Description,
+    string? DescriptionEn,
+    string? DescriptionPl,
     string? ImageUrl,
     int MinFloorNumber,
     int MaxFloorNumber,

@@ -82,6 +82,55 @@ public sealed class ManagerStatsCalculatorTests
             row.RecognizedAmount == 260m);
 
         stats.MonthlyRevenue.Should().NotBeEmpty();
+        stats.ChartGranularity.Should().Be("month");
+    }
+
+    [Fact]
+    public void Calculate_BoundedRange_BuildsDailySeries()
+    {
+        var now = new DateTime(2026, 10, 17, 12, 0, 0, DateTimeKind.Utc);
+        var from = new DateTime(2026, 10, 10, 0, 0, 0, DateTimeKind.Utc);
+        var to = new DateTime(2026, 10, 12, 23, 59, 59, DateTimeKind.Utc);
+
+        var desk = new Desk("Desk A", "D-A", new Money(50m), TestIds.LocationId);
+        var tenant = new Tenant("Jan", "Kowalski", "jan@officeflow.local");
+
+        var day10 = new Reservation(
+            tenant,
+            desk,
+            new DateRange(
+                new DateTime(2026, 10, 10, 9, 0, 0, DateTimeKind.Utc),
+                new DateTime(2026, 10, 10, 11, 0, 0, DateTimeKind.Utc)),
+            clockUtc: new DateTime(2026, 10, 9, 0, 0, 0, DateTimeKind.Utc));
+        day10.Confirm();
+        day10.TryCompleteIfDue(now).Should().BeTrue();
+
+        var day12 = new Reservation(
+            tenant,
+            desk,
+            new DateRange(
+                new DateTime(2026, 10, 12, 9, 0, 0, DateTimeKind.Utc),
+                new DateTime(2026, 10, 12, 11, 0, 0, DateTimeKind.Utc)),
+            clockUtc: new DateTime(2026, 10, 11, 0, 0, 0, DateTimeKind.Utc));
+        day12.Confirm();
+        day12.TryCompleteIfDue(now).Should().BeTrue();
+
+        var stats = ManagerStatsCalculator.Calculate(
+            [day10, day12],
+            [day10, day12],
+            [desk],
+            now,
+            from,
+            to);
+
+        stats.ChartGranularity.Should().Be("day");
+        stats.MonthlyRevenue.Should().HaveCount(3);
+        stats.MonthlyRevenue[0].Label.Should().Be("2026-10-10");
+        stats.MonthlyRevenue[0].RecognizedAmount.Should().Be(100m);
+        stats.MonthlyRevenue[1].Label.Should().Be("2026-10-11");
+        stats.MonthlyRevenue[1].RecognizedAmount.Should().Be(0m);
+        stats.MonthlyRevenue[2].Label.Should().Be("2026-10-12");
+        stats.MonthlyRevenue[2].RecognizedAmount.Should().Be(100m);
     }
 
     [Fact]

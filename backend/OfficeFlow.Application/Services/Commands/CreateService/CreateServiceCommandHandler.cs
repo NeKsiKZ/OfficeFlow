@@ -24,17 +24,20 @@ public sealed class CreateServiceCommandHandler
         CancellationToken cancellationToken)
     {
         var service = new AdditionalService(
-            request.Name,
+            request.NameEn,
+            request.NamePl,
             new Money(request.Price, request.Currency),
             request.ApplicableSpaceTypes,
-            request.Description);
+            request.DescriptionEn,
+            request.DescriptionPl);
 
         await _serviceRepository.AddAsync(service, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return new CreateServiceResult(
             service.Id,
-            service.Name,
+            service.NameEn,
+            service.NamePl,
             service.Price.Amount,
             service.Price.Currency,
             service.ApplicableSpaceTypes.ToList());

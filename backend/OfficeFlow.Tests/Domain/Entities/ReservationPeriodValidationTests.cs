@@ -106,6 +106,7 @@ public sealed class ReservationPeriodValidationTests
             new Money(10m),
             TestIds.LocationId);
         var media = new AdditionalService(
+            "Media pack",
             "Pakiet mediów",
             new Money(35m),
             [SpaceType.Desk, SpaceType.Room]);

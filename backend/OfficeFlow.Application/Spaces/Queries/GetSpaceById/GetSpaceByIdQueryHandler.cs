@@ -28,6 +28,6 @@ public sealed class GetSpaceByIdQueryHandler : IRequestHandler<GetSpaceByIdQuery
             ?? throw new NotFoundException(nameof(Space), request.Id);
 
         var location = await _locationRepository.GetByIdAsync(space.LocationId, cancellationToken);
-        return space.ToDto(location?.Name, location?.Code);
+        return space.ToDto(location?.NameEn, location?.NamePl, location?.Code);
     }
 }

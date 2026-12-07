@@ -36,9 +36,9 @@ public sealed class UpdateLocationCommandHandler
             throw new DomainException($"Location '{request.LocationId}' was not found.");
         }
 
-        location.Rename(request.Name);
+        location.SetNames(request.NameEn, request.NamePl);
         location.SetAddress(request.Address);
-        location.UpdateDescription(request.Description);
+        location.SetDescriptions(request.DescriptionEn, request.DescriptionPl);
 
         if (request.IsActive)
         {

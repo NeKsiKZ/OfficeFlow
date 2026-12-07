@@ -32,10 +32,12 @@ public sealed class CreateLocationCommandHandler
         }
 
         var location = new Location(
-            request.Name,
+            request.NameEn,
+            request.NamePl,
             request.Code,
             request.Address,
-            request.Description,
+            request.DescriptionEn,
+            request.DescriptionPl,
             DateTime.UtcNow,
             request.MinFloorNumber,
             request.MaxFloorNumber,

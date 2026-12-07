@@ -1,4 +1,5 @@
-export const PAGE_SIZE = 50
+export const PAGE_SIZE = 10
+export const PAGE_SIZE_OPTIONS = [10, 25, 50] as const
 
 export interface PageSlice<T> {
   items: T[]

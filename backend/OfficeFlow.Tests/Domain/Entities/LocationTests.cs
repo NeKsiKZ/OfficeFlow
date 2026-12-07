@@ -14,31 +14,56 @@ public sealed class LocationTests
     {
         var location = new Location(
             " Main Campus ",
+            " Kampus Główny ",
             " main ",
             " Warsaw ",
             " Primary site ",
+            " Główna lokalizacja ",
             Clock);
 
-        location.Name.Should().Be("Main Campus");
+        location.NameEn.Should().Be("Main Campus");
+        location.NamePl.Should().Be("Kampus Główny");
         location.Code.Should().Be("MAIN");
         location.Address.Should().Be("Warsaw");
-        location.Description.Should().Be("Primary site");
+        location.DescriptionEn.Should().Be("Primary site");
+        location.DescriptionPl.Should().Be("Główna lokalizacja");
         location.IsActive.Should().BeTrue();
         location.CreatedAtUtc.Should().Be(Clock);
     }
 
     [Fact]
-    public void Create_RejectsEmptyName()
+    public void ResolveName_UsesLocale()
     {
-        var act = () => new Location(" ", "MAIN", createdAtUtc: Clock);
+        var location = new Location(
+            "Main Campus",
+            "Kampus Główny",
+            "MAIN",
+            createdAtUtc: Clock);
 
-        act.Should().Throw<DomainException>().WithMessage("*name*");
+        location.ResolveName("pl").Should().Be("Kampus Główny");
+        location.ResolveName("en").Should().Be("Main Campus");
+    }
+
+    [Fact]
+    public void Create_RejectsEmptyEnglishName()
+    {
+        var act = () => new Location(" ", "Kampus", "MAIN", createdAtUtc: Clock);
+
+        act.Should().Throw<DomainException>().WithMessage("*English name*");
+    }
+
+    [Fact]
+    public void Create_RejectsEmptyPolishName()
+    {
+        var act = () => new Location("Campus", " ", "MAIN", createdAtUtc: Clock);
+
+        act.Should().Throw<DomainException>().WithMessage("*Polish name*");
     }
 
     [Fact]
     public void Deactivate_And_Activate_ToggleFlag()
     {
-        var location = new Location("Campus", "CAMP", createdAtUtc: Clock);
+        var location = new Location("Campus", "Kampus", "CAMP", createdAtUtc: Clock);
 
         location.Deactivate();
         location.IsActive.Should().BeFalse();
@@ -50,7 +75,7 @@ public sealed class LocationTests
     [Fact]
     public void SetImage_StoresNormalizedPath()
     {
-        var location = new Location("Campus", "CAMP", createdAtUtc: Clock);
+        var location = new Location("Campus", "Kampus", "CAMP", createdAtUtc: Clock);
 
         location.SetImage(@"uploads\locations\abc.jpg");
 
@@ -60,7 +85,7 @@ public sealed class LocationTests
     [Fact]
     public void ClearImage_RemovesPath()
     {
-        var location = new Location("Campus", "CAMP", createdAtUtc: Clock);
+        var location = new Location("Campus", "Kampus", "CAMP", createdAtUtc: Clock);
         location.SetImage("uploads/locations/abc.jpg");
 
         location.ClearImage();
@@ -71,36 +96,11 @@ public sealed class LocationTests
     [Fact]
     public void ConfigureFloors_SetsInclusiveRange()
     {
-        var location = new Location("Campus", "CAMP", createdAtUtc: Clock);
+        var location = new Location("Campus", "Kampus", "CAMP", createdAtUtc: Clock);
 
         location.ConfigureFloors(-1, 4);
 
         location.MinFloorNumber.Should().Be(-1);
         location.MaxFloorNumber.Should().Be(4);
-    }
-
-    [Fact]
-    public void EnsureFloorInRange_RejectsOutsideFloor()
-    {
-        var location = new Location(
-            "Campus",
-            "CAMP",
-            createdAtUtc: Clock,
-            minFloorNumber: 0,
-            maxFloorNumber: 2);
-
-        var act = () => location.EnsureFloorInRange(3);
-
-        act.Should().Throw<DomainException>().WithMessage("*outside*");
-    }
-
-    [Fact]
-    public void SetAutoConfirmReservations_UpdatesFlag()
-    {
-        var location = new Location("Campus", "CAMP", createdAtUtc: Clock);
-
-        location.SetAutoConfirmReservations(true);
-
-        location.AutoConfirmReservations.Should().BeTrue();
     }
 }

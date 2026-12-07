@@ -12,5 +12,19 @@ public sealed class GetManagerStatsQueryValidator : AbstractValidator<GetManager
                 query.ToUtc is null ||
                 query.FromUtc < query.ToUtc)
             .WithMessage("fromUtc must be earlier than toUtc.");
+
+        RuleFor(query => query)
+            .Must(query =>
+            {
+                if (query.FromUtc is null || query.ToUtc is null)
+                {
+                    return true;
+                }
+
+                var spanDays = (query.ToUtc.Value.Date - query.FromUtc.Value.Date).TotalDays + 1;
+                return spanDays <= ManagerStatsLimits.MaxRangeDays;
+            })
+            .WithMessage(
+                $"Report range cannot exceed {ManagerStatsLimits.MaxRangeDays} days.");
     }
 }

@@ -1,7 +1,14 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import {
+  resolveLocalized,
+  resolveLocalizedOptional,
+} from '../../../i18n/localizedContent'
 import { PageHeader } from '../../../components/ui/PageHeader'
+import { PaginationBar } from '../../../components/ui/PaginationBar'
 import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
+import { useClientPagination } from '../../../hooks/useClientPagination'
 import { getAuthUser } from '../../auth/auth'
 import { SpaceFilterBar } from '../../spaces/components/SpaceFilterBar'
 import { useSpaces } from '../../spaces/hooks/useSpaces'
@@ -23,6 +30,7 @@ function countMatchesByLocation(spaces: Space[]): Map<string, number> {
 }
 
 export function LocationsPage() {
+  const { t, i18n } = useTranslation()
   const user = getAuthUser()
   const { locations, isLoading, error, refetch } = useLocations(true)
   const [searchFilters, setSearchFilters] = useState<SpaceFilters>({})
@@ -48,6 +56,8 @@ export function LocationsPage() {
     return filterLocationsByMatchingSpaces(locations, matchingSpaces)
   }, [filtering, locations, matchingSpaces])
 
+  const pagination = useClientPagination(visibleLocations)
+
   const buildingsLoading = isLoading || (filtering && searchLoading)
   const buildingsError = error ?? (filtering ? searchError : null)
 
@@ -55,12 +65,12 @@ export function LocationsPage() {
     <section className="space-y-0">
       <PageHeader
         index="[ SITE / 00 ]"
-        title="Locations"
-        description="Filter by space type, size, capacity, or price — only buildings with matching spaces stay visible."
+        title={t('locations.catalogTitle')}
+        description={t('locations.catalogDescription')}
         action={
           user?.role === 'Manager' ? (
             <Link to="/manage-locations" className="of-btn-primary">
-              Manage locations
+              {t('locations.manageLocations')}
             </Link>
           ) : null
         }
@@ -68,16 +78,21 @@ export function LocationsPage() {
 
       <div className="of-enter-delayed pt-6">
         <p className="mb-3 font-mono text-[0.625rem] uppercase tracking-[0.18em] text-[color:var(--of-ink-secondary)]">
-          Filter buildings by spaces
+          {t('locations.filterBySpaces')}
         </p>
         <SpaceFilterBar filters={searchFilters} onChange={setSearchFilters} />
       </div>
 
       <div className="pt-8">
         <p className="mb-3 font-mono text-[0.625rem] uppercase tracking-[0.18em] text-[color:var(--of-ink-secondary)]">
-          Buildings
+          {t('locations.buildings')}
           {filtering && !buildingsLoading && !buildingsError
-            ? ` · ${visibleLocations.length} match${visibleLocations.length === 1 ? '' : 'es'}`
+            ? t(
+                visibleLocations.length === 1
+                  ? 'locations.buildingsMatch'
+                  : 'locations.buildingsMatches',
+                { count: visibleLocations.length },
+              )
             : null}
         </p>
 
@@ -85,8 +100,8 @@ export function LocationsPage() {
           <LoadingBlock
             label={
               filtering
-                ? 'Filtering buildings by spaces...'
-                : 'Loading locations...'
+                ? t('locations.filtering')
+                : t('locations.loading')
             }
           />
         ) : null}
@@ -94,10 +109,10 @@ export function LocationsPage() {
         {buildingsError ? (
           <StatusBlock
             tone="error"
-            title="Could not load buildings"
+            title={t('locations.loadErrorTitle')}
             action={
               <button type="button" onClick={refetch} className="of-btn-primary">
-                Try again
+                {t('common.tryAgain')}
               </button>
             }
           >
@@ -108,8 +123,8 @@ export function LocationsPage() {
         {!buildingsLoading &&
         !buildingsError &&
         locations.length === 0 ? (
-          <StatusBlock title="No locations yet">
-            Ask a manager to add the first building.
+          <StatusBlock title={t('locations.emptyTitle')}>
+            {t('locations.emptyBody')}
           </StatusBlock>
         ) : null}
 
@@ -117,36 +132,39 @@ export function LocationsPage() {
         !buildingsError &&
         locations.length > 0 &&
         visibleLocations.length === 0 ? (
-          <StatusBlock title="No buildings match">
-            No location has spaces that fit these filters. Clear filters or
-            broaden the criteria.
+          <StatusBlock title={t('locations.noMatchTitle')}>
+            {t('locations.noMatchBody')}
           </StatusBlock>
         ) : null}
 
         {!buildingsLoading &&
         !buildingsError &&
         visibleLocations.length > 0 ? (
+          <div className="space-y-4">
           <div className="of-grid-frame grid grid-cols-1 md:grid-cols-3">
-            {visibleLocations.map((location, index) => {
+            {pagination.items.map((location) => {
               const matchCount = matchCounts?.get(location.id)
               return (
                 <Link
                   key={location.id}
                   to={`/locations/${location.id}`}
-                  className="of-grid-cell of-enter group flex flex-col no-underline transition-colors"
-                  style={{ animationDelay: `${index * 40}ms` }}
+                  className="of-grid-cell group flex flex-col no-underline transition-colors"
                 >
                   <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[color:var(--of-separator)] bg-[color:var(--of-map-floor)]">
                     {location.imageUrl ? (
                       <img
                         src={resolveLocationImageUrl(location.imageUrl)}
-                        alt={location.name}
+                        alt={resolveLocalized(
+                          location.nameEn,
+                          location.namePl,
+                          i18n.language,
+                        )}
                         className="h-full w-full object-cover"
                       />
                     ) : (
                       <div className="of-hatch flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center">
                         <span className="font-mono text-[0.625rem] uppercase tracking-[0.18em] text-[color:var(--of-ink-secondary)]">
-                          No aerial image
+                          {t('locations.noAerialImage')}
                         </span>
                         <span className="font-mono text-[0.625rem] uppercase tracking-[0.14em] text-brand-600">
                           {location.code}
@@ -162,7 +180,11 @@ export function LocationsPage() {
                           {location.code}
                         </p>
                         <h2 className="mt-1 font-display text-xl font-semibold tracking-[-0.03em] text-ink-900">
-                          {location.name}
+                          {resolveLocalized(
+                            location.nameEn,
+                            location.namePl,
+                            i18n.language,
+                          )}
                         </h2>
                       </div>
                       <span className="of-stamp shrink-0">
@@ -172,9 +194,12 @@ export function LocationsPage() {
                       </span>
                     </div>
                     <p className="mt-2 font-mono text-[0.625rem] uppercase tracking-[0.12em] text-[color:var(--of-ink-secondary)]">
-                      Floors {location.minFloorNumber}…{location.maxFloorNumber}
+                      {t('locations.floorsRange', {
+                        min: location.minFloorNumber,
+                        max: location.maxFloorNumber,
+                      })}
                       {location.autoConfirmReservations
-                        ? ' · Auto-confirm'
+                        ? t('locations.autoConfirm')
                         : ''}
                     </p>
                     {location.address ? (
@@ -182,18 +207,40 @@ export function LocationsPage() {
                         {location.address}
                       </p>
                     ) : null}
-                    {location.description ? (
+                    {resolveLocalizedOptional(
+                      location.descriptionEn,
+                      location.descriptionPl,
+                      i18n.language,
+                    ) ? (
                       <p className="mt-2 text-sm text-[color:var(--of-ink-secondary)]">
-                        {location.description}
+                        {resolveLocalizedOptional(
+                          location.descriptionEn,
+                          location.descriptionPl,
+                          i18n.language,
+                        )}
                       </p>
                     ) : null}
                     <p className="mt-auto pt-4 font-mono text-[0.625rem] uppercase tracking-[0.14em] text-brand-600 group-hover:underline">
-                      Open floor plan →
+                      {t('locations.openFloorPlan')}
                     </p>
                   </div>
                 </Link>
               )
             })}
+          </div>
+          <PaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            totalItems={pagination.totalItems}
+            from={pagination.from}
+            to={pagination.to}
+            pageSize={pagination.pageSize}
+            canGoPrev={pagination.canGoPrev}
+            canGoNext={pagination.canGoNext}
+            onPrev={pagination.goPrev}
+            onNext={pagination.goNext}
+            onPageSizeChange={pagination.setPageSize}
+          />
           </div>
         ) : null}
       </div>

@@ -13,8 +13,10 @@ public sealed class AdditionalService : Entity
 {
     private readonly List<Reservation> _reservations = [];
 
-    public string Name { get; private set; } = null!;
-    public string? Description { get; private set; }
+    public string NameEn { get; private set; } = null!;
+    public string NamePl { get; private set; } = null!;
+    public string? DescriptionEn { get; private set; }
+    public string? DescriptionPl { get; private set; }
     public Money Price { get; private set; } = null!;
 
     /// <summary>
@@ -29,41 +31,60 @@ public sealed class AdditionalService : Entity
     }
 
     public AdditionalService(
-        string name,
+        string nameEn,
+        string namePl,
         Money price,
         IEnumerable<SpaceType> applicableSpaceTypes,
-        string? description = null)
-        : this(Guid.NewGuid(), name, price, applicableSpaceTypes, description)
+        string? descriptionEn = null,
+        string? descriptionPl = null)
+        : this(Guid.NewGuid(), nameEn, namePl, price, applicableSpaceTypes, descriptionEn, descriptionPl)
     {
     }
 
     public AdditionalService(
         Guid id,
-        string name,
+        string nameEn,
+        string namePl,
         Money price,
         IEnumerable<SpaceType> applicableSpaceTypes,
-        string? description = null)
+        string? descriptionEn = null,
+        string? descriptionPl = null)
         : base(id)
     {
         ArgumentNullException.ThrowIfNull(price);
-        SetName(name);
+        SetNames(nameEn, namePl);
         Price = price;
-        Description = NormalizeOptional(description);
+        SetDescriptions(descriptionEn, descriptionPl);
         SetApplicableSpaceTypes(applicableSpaceTypes);
     }
 
-    public void SetName(string name)
+    public string ResolveName(string? languageTag) =>
+        LocalizedContent.Resolve(NameEn, NamePl, languageTag);
+
+    public string? ResolveDescription(string? languageTag) =>
+        LocalizedContent.ResolveOptional(DescriptionEn, DescriptionPl, languageTag);
+
+    public void SetNames(string nameEn, string namePl)
     {
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(nameEn))
         {
-            throw new DomainException("Service name is required.");
+            throw new DomainException("Service English name is required.");
         }
 
-        Name = name.Trim();
+        if (string.IsNullOrWhiteSpace(namePl))
+        {
+            throw new DomainException("Service Polish name is required.");
+        }
+
+        NameEn = nameEn.Trim();
+        NamePl = namePl.Trim();
     }
 
-    public void SetDescription(string? description) =>
-        Description = NormalizeOptional(description);
+    public void SetDescriptions(string? descriptionEn, string? descriptionPl)
+    {
+        DescriptionEn = NormalizeOptional(descriptionEn);
+        DescriptionPl = NormalizeOptional(descriptionPl);
+    }
 
     public void SetPrice(Money price)
     {

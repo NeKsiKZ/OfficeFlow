@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { SpaceType } from '../types'
 import type { SpaceFilters } from '../spacesApi'
 
@@ -12,11 +13,13 @@ export function SpaceFilterBar({
   onChange,
   showSizeFilters = true,
 }: SpaceFilterBarProps) {
+  const { t } = useTranslation()
+
   return (
     <div className="of-grid-frame grid grid-cols-1 md:grid-cols-4">
       <div className="of-grid-cell grid grid-cols-1 gap-4 p-4 md:col-span-4 md:grid-cols-4 lg:grid-cols-8">
         <label className="block space-y-1.5">
-          <span className="of-label">Space type</span>
+          <span className="of-label">{t('spaces.spaceType')}</span>
           <select
             value={filters.type ?? ''}
             onChange={(event) => {
@@ -28,15 +31,15 @@ export function SpaceFilterBar({
             }}
             className="of-field"
           >
-            <option value="">All types</option>
-            <option value={SpaceType.Desk}>Desk</option>
-            <option value={SpaceType.Room}>Room</option>
-            <option value={SpaceType.ParkingSpace}>Parking</option>
+            <option value="">{t('common.allTypes')}</option>
+            <option value={SpaceType.Desk}>{t('common.desk')}</option>
+            <option value={SpaceType.Room}>{t('common.room')}</option>
+            <option value={SpaceType.ParkingSpace}>{t('common.parking')}</option>
           </select>
         </label>
 
         <label className="block space-y-1.5">
-          <span className="of-label">Min price</span>
+          <span className="of-label">{t('common.minPrice')}</span>
           <input
             type="number"
             min={0}
@@ -55,12 +58,12 @@ export function SpaceFilterBar({
         </label>
 
         <label className="block space-y-1.5">
-          <span className="of-label">Max price</span>
+          <span className="of-label">{t('common.maxPrice')}</span>
           <input
             type="number"
             min={0}
             step="0.01"
-            placeholder="Any"
+            placeholder={t('common.any')}
             value={filters.maxPrice ?? ''}
             onChange={(event) => {
               const value = event.target.value
@@ -76,12 +79,12 @@ export function SpaceFilterBar({
         {showSizeFilters ? (
           <>
             <label className="block space-y-1.5">
-              <span className="of-label">Min area m²</span>
+              <span className="of-label">{t('spaces.minArea')}</span>
               <input
                 type="number"
                 min={0}
                 step="0.1"
-                placeholder="Any"
+                placeholder={t('common.any')}
                 value={filters.minArea ?? ''}
                 onChange={(event) => {
                   const value = event.target.value
@@ -95,12 +98,12 @@ export function SpaceFilterBar({
             </label>
 
             <label className="block space-y-1.5">
-              <span className="of-label">Max area m²</span>
+              <span className="of-label">{t('spaces.maxArea')}</span>
               <input
                 type="number"
                 min={0}
                 step="0.1"
-                placeholder="Any"
+                placeholder={t('common.any')}
                 value={filters.maxArea ?? ''}
                 onChange={(event) => {
                   const value = event.target.value
@@ -114,12 +117,12 @@ export function SpaceFilterBar({
             </label>
 
             <label className="block space-y-1.5">
-              <span className="of-label">Min capacity</span>
+              <span className="of-label">{t('spaces.minCapacity')}</span>
               <input
                 type="number"
                 min={0}
                 step="1"
-                placeholder="Any"
+                placeholder={t('common.any')}
                 value={filters.minCapacity ?? ''}
                 onChange={(event) => {
                   const value = event.target.value
@@ -133,12 +136,12 @@ export function SpaceFilterBar({
             </label>
 
             <label className="block space-y-1.5">
-              <span className="of-label">Max capacity</span>
+              <span className="of-label">{t('spaces.maxCapacity')}</span>
               <input
                 type="number"
                 min={0}
                 step="1"
-                placeholder="Any"
+                placeholder={t('common.any')}
                 value={filters.maxCapacity ?? ''}
                 onChange={(event) => {
                   const value = event.target.value
@@ -155,7 +158,7 @@ export function SpaceFilterBar({
 
         <div className="block space-y-1.5">
           <span className="of-label invisible select-none" aria-hidden="true">
-            Clear
+            {t('common.clear')}
           </span>
           <button
             type="button"
@@ -166,7 +169,7 @@ export function SpaceFilterBar({
             }
             className="of-btn-field"
           >
-            Clear filters
+            {t('common.clearFilters')}
           </button>
         </div>
       </div>

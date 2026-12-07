@@ -1,8 +1,12 @@
 import axios from 'axios'
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { resolveLocalized } from '../../../i18n/localizedContent'
 import { PageHeader } from '../../../components/ui/PageHeader'
+import { PaginationBar } from '../../../components/ui/PaginationBar'
 import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
+import { useClientPagination } from '../../../hooks/useClientPagination'
 import {
   DEFAULT_MAX_FLOOR,
   DEFAULT_MIN_FLOOR,
@@ -44,11 +48,15 @@ function getApiErrorMessage(error: unknown, fallback: string): string {
 }
 
 export function LocationManager() {
+  const { t, i18n } = useTranslation()
   const { locations, isLoading, error, refetch } = useLocations()
-  const [name, setName] = useState('')
+  const pagination = useClientPagination(locations)
+  const [nameEn, setNameEn] = useState('')
+  const [namePl, setNamePl] = useState('')
   const [code, setCode] = useState('')
   const [address, setAddress] = useState('')
-  const [description, setDescription] = useState('')
+  const [descriptionEn, setDescriptionEn] = useState('')
+  const [descriptionPl, setDescriptionPl] = useState('')
   const [minFloor, setMinFloor] = useState(String(DEFAULT_MIN_FLOOR))
   const [maxFloor, setMaxFloor] = useState(String(DEFAULT_MAX_FLOOR))
   const [autoConfirm, setAutoConfirm] = useState(false)
@@ -61,10 +69,12 @@ export function LocationManager() {
   const [uploadingId, setUploadingId] = useState<string | null>(null)
 
   function resetForm() {
-    setName('')
+    setNameEn('')
+    setNamePl('')
     setCode('')
     setAddress('')
-    setDescription('')
+    setDescriptionEn('')
+    setDescriptionPl('')
     setMinFloor(String(DEFAULT_MIN_FLOOR))
     setMaxFloor(String(DEFAULT_MAX_FLOOR))
     setAutoConfirm(false)
@@ -75,10 +85,12 @@ export function LocationManager() {
 
   function openCreateForm() {
     setEditingId(null)
-    setName('')
+    setNameEn('')
+    setNamePl('')
     setCode('')
     setAddress('')
-    setDescription('')
+    setDescriptionEn('')
+    setDescriptionPl('')
     setMinFloor(String(DEFAULT_MIN_FLOOR))
     setMaxFloor(String(DEFAULT_MAX_FLOOR))
     setAutoConfirm(false)
@@ -88,10 +100,12 @@ export function LocationManager() {
 
   function startEdit(location: Location) {
     setEditingId(location.id)
-    setName(location.name)
+    setNameEn(location.nameEn)
+    setNamePl(location.namePl)
     setCode(location.code)
     setAddress(location.address ?? '')
-    setDescription(location.description ?? '')
+    setDescriptionEn(location.descriptionEn ?? '')
+    setDescriptionPl(location.descriptionPl ?? '')
     setMinFloor(String(location.minFloorNumber))
     setMaxFloor(String(location.maxFloorNumber))
     setAutoConfirm(location.autoConfirmReservations)
@@ -104,8 +118,18 @@ export function LocationManager() {
     setFormError(null)
     setActionError(null)
 
-    if (!name.trim() || (!editingId && !code.trim())) {
-      setFormError('Name and code are required.')
+    if (!nameEn.trim()) {
+      setFormError(t('locations.nameEnRequired'))
+      return
+    }
+
+    if (!namePl.trim()) {
+      setFormError(t('locations.namePlRequired'))
+      return
+    }
+
+    if (!editingId && !code.trim()) {
+      setFormError(t('locations.nameCodeRequired'))
       return
     }
 
@@ -119,7 +143,10 @@ export function LocationManager() {
       parsedMin > parsedMax
     ) {
       setFormError(
-        `Floor range must be integers within ${SYSTEM_MIN_FLOOR}…${SYSTEM_MAX_FLOOR}, min ≤ max.`,
+        t('locations.floorRangeInvalid', {
+          min: SYSTEM_MIN_FLOOR,
+          max: SYSTEM_MAX_FLOOR,
+        }),
       )
       return
     }
@@ -129,9 +156,11 @@ export function LocationManager() {
       if (editingId) {
         const current = locations.find((location) => location.id === editingId)
         await updateLocation(editingId, {
-          name: name.trim(),
+          nameEn: nameEn.trim(),
+          namePl: namePl.trim(),
           address: address.trim() || null,
-          description: description.trim() || null,
+          descriptionEn: descriptionEn.trim() || null,
+          descriptionPl: descriptionPl.trim() || null,
           isActive: current?.isActive ?? true,
           minFloorNumber: parsedMin,
           maxFloorNumber: parsedMax,
@@ -139,10 +168,12 @@ export function LocationManager() {
         })
       } else {
         await createLocation({
-          name: name.trim(),
+          nameEn: nameEn.trim(),
+          namePl: namePl.trim(),
           code: code.trim(),
           address: address.trim() || null,
-          description: description.trim() || null,
+          descriptionEn: descriptionEn.trim() || null,
+          descriptionPl: descriptionPl.trim() || null,
           minFloorNumber: parsedMin,
           maxFloorNumber: parsedMax,
           autoConfirmReservations: autoConfirm,
@@ -154,7 +185,7 @@ export function LocationManager() {
       setFormError(
         getApiErrorMessage(
           err,
-          editingId ? 'Could not update location.' : 'Could not create location.',
+          editingId ? t('locations.updateFailed') : t('locations.createFailed'),
         ),
       )
     } finally {
@@ -166,9 +197,11 @@ export function LocationManager() {
     setActionError(null)
     try {
       await updateLocation(location.id, {
-        name: location.name,
+        nameEn: location.nameEn,
+        namePl: location.namePl,
         address: location.address,
-        description: location.description,
+        descriptionEn: location.descriptionEn,
+        descriptionPl: location.descriptionPl,
         isActive: !location.isActive,
         minFloorNumber: location.minFloorNumber,
         maxFloorNumber: location.maxFloorNumber,
@@ -176,7 +209,7 @@ export function LocationManager() {
       })
       refetch()
     } catch (err) {
-      setActionError(getApiErrorMessage(err, 'Could not update location.'))
+      setActionError(getApiErrorMessage(err, t('locations.updateFailed')))
     }
   }
 
@@ -184,9 +217,11 @@ export function LocationManager() {
     setActionError(null)
     try {
       await updateLocation(location.id, {
-        name: location.name,
+        nameEn: location.nameEn,
+        namePl: location.namePl,
         address: location.address,
-        description: location.description,
+        descriptionEn: location.descriptionEn,
+        descriptionPl: location.descriptionPl,
         isActive: location.isActive,
         minFloorNumber: location.minFloorNumber,
         maxFloorNumber: location.maxFloorNumber,
@@ -194,7 +229,7 @@ export function LocationManager() {
       })
       refetch()
     } catch (err) {
-      setActionError(getApiErrorMessage(err, 'Could not update location.'))
+      setActionError(getApiErrorMessage(err, t('locations.updateFailed')))
     }
   }
 
@@ -209,7 +244,7 @@ export function LocationManager() {
       await uploadLocationImage(location.id, fileList[0])
       refetch()
     } catch (err) {
-      setActionError(getApiErrorMessage(err, 'Could not upload location image.'))
+      setActionError(getApiErrorMessage(err, t('locations.uploadFailed')))
     } finally {
       setUploadingId(null)
     }
@@ -218,7 +253,13 @@ export function LocationManager() {
   async function handleDelete(location: Location) {
     if (
       !window.confirm(
-        `Delete location "${location.name}"? This fails if spaces still exist.`,
+        t('locations.deleteConfirm', {
+          name: resolveLocalized(
+            location.nameEn,
+            location.namePl,
+            i18n.language,
+          ),
+        }),
       )
     ) {
       return
@@ -233,7 +274,7 @@ export function LocationManager() {
       }
       refetch()
     } catch (err) {
-      setActionError(getApiErrorMessage(err, 'Could not delete location.'))
+      setActionError(getApiErrorMessage(err, t('locations.deleteFailed')))
     } finally {
       setDeletingId(null)
     }
@@ -243,12 +284,12 @@ export function LocationManager() {
     <section className="space-y-0">
       <PageHeader
         index="[ ADMIN / LOC ]"
-        title="Manage locations"
-        description="Configure buildings: floor range, auto-confirm reservations, and site details."
+        title={t('locations.manageTitle')}
+        description={t('locations.manageDescription')}
         action={
           <div className="flex flex-wrap gap-2">
             <Link to="/" className="of-btn-ghost">
-              ← Locations
+              {t('locations.backToLocations')}
             </Link>
             <button
               type="button"
@@ -261,7 +302,9 @@ export function LocationManager() {
                 }
               }}
             >
-              {isFormOpen && !editingId ? 'Cancel' : 'Add location'}
+              {isFormOpen && !editingId
+                ? t('common.cancel')
+                : t('locations.addLocation')}
             </button>
           </div>
         }
@@ -275,47 +318,67 @@ export function LocationManager() {
         >
           <div className="of-grid-cell grid gap-4 p-5 md:col-span-2 md:grid-cols-2">
             <p className="font-mono text-[0.625rem] uppercase tracking-[0.16em] text-brand-600 md:col-span-2">
-              {editingId ? `Edit · ${code}` : 'New location'}
+              {editingId
+                ? t('locations.editLocation', { code })
+                : t('locations.newLocation')}
             </p>
             <label className="block space-y-1.5">
-              <span className="of-label">Name</span>
+              <span className="of-label">{t('common.nameEn')}</span>
               <input
                 className="of-field"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="East Campus"
+                value={nameEn}
+                onChange={(event) => setNameEn(event.target.value)}
+                placeholder={t('locations.nameEnPlaceholder')}
               />
             </label>
             <label className="block space-y-1.5">
-              <span className="of-label">Code</span>
+              <span className="of-label">{t('common.namePl')}</span>
+              <input
+                className="of-field"
+                value={namePl}
+                onChange={(event) => setNamePl(event.target.value)}
+                placeholder={t('locations.namePlPlaceholder')}
+              />
+            </label>
+            <label className="block space-y-1.5">
+              <span className="of-label">{t('common.code')}</span>
               <input
                 className="of-field"
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
-                placeholder="EAST"
+                placeholder={t('locations.codePlaceholder')}
                 disabled={editingId != null}
               />
             </label>
             <label className="block space-y-1.5 md:col-span-2">
-              <span className="of-label">Address</span>
+              <span className="of-label">{t('locations.address')}</span>
               <input
                 className="of-field"
                 value={address}
                 onChange={(event) => setAddress(event.target.value)}
-                placeholder="Optional street / city"
+                placeholder={t('locations.addressPlaceholder')}
               />
             </label>
             <label className="block space-y-1.5 md:col-span-2">
-              <span className="of-label">Description</span>
+              <span className="of-label">{t('common.descriptionEn')}</span>
               <textarea
                 className="of-field min-h-[5rem]"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="Optional notes"
+                value={descriptionEn}
+                onChange={(event) => setDescriptionEn(event.target.value)}
+                placeholder={t('locations.descriptionEnPlaceholder')}
+              />
+            </label>
+            <label className="block space-y-1.5 md:col-span-2">
+              <span className="of-label">{t('common.descriptionPl')}</span>
+              <textarea
+                className="of-field min-h-[5rem]"
+                value={descriptionPl}
+                onChange={(event) => setDescriptionPl(event.target.value)}
+                placeholder={t('locations.descriptionPlPlaceholder')}
               />
             </label>
             <label className="block space-y-1.5">
-              <span className="of-label">Min floor</span>
+              <span className="of-label">{t('locations.minFloor')}</span>
               <input
                 type="number"
                 className="of-field"
@@ -326,7 +389,7 @@ export function LocationManager() {
               />
             </label>
             <label className="block space-y-1.5">
-              <span className="of-label">Max floor</span>
+              <span className="of-label">{t('locations.maxFloor')}</span>
               <input
                 type="number"
                 className="of-field"
@@ -344,7 +407,7 @@ export function LocationManager() {
                 className="h-4 w-4 accent-[color:var(--of-brand)]"
               />
               <span className="font-mono text-xs uppercase tracking-[0.12em]">
-                Auto-confirm reservations when the space is free
+                {t('locations.autoConfirmCheckbox')}
               </span>
             </label>
             {formError ? (
@@ -359,10 +422,10 @@ export function LocationManager() {
                 disabled={isSubmitting}
               >
                 {isSubmitting
-                  ? 'Saving…'
+                  ? t('common.saving')
                   : editingId
-                    ? 'Save changes'
-                    : 'Add location'}
+                    ? t('common.saveChanges')
+                    : t('locations.addLocation')}
               </button>
               {editingId ? (
                 <button
@@ -370,7 +433,7 @@ export function LocationManager() {
                   className="of-btn-ghost"
                   onClick={resetForm}
                 >
-                  Cancel edit
+                  {t('locations.cancelEdit')}
                 </button>
               ) : (
                 <button
@@ -378,7 +441,7 @@ export function LocationManager() {
                   className="of-btn-ghost"
                   onClick={resetForm}
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </button>
               )}
             </div>
@@ -389,20 +452,20 @@ export function LocationManager() {
 
       <div className="pt-8">
         {actionError ? (
-          <StatusBlock tone="error" title="Action failed">
+          <StatusBlock tone="error" title={t('common.actionFailed')}>
             {actionError}
           </StatusBlock>
         ) : null}
 
-        {isLoading ? <LoadingBlock label="Loading locations..." /> : null}
+        {isLoading ? <LoadingBlock label={t('locations.loading')} /> : null}
 
         {error ? (
           <StatusBlock
             tone="error"
-            title="Could not load locations"
+            title={t('locations.loadErrorTitleManage')}
             action={
               <button type="button" onClick={refetch} className="of-btn-primary">
-                Try again
+                {t('common.tryAgain')}
               </button>
             }
           >
@@ -416,18 +479,18 @@ export function LocationManager() {
               <table className="w-full min-w-[52rem] border-collapse text-left">
                 <thead>
                   <tr className="border-b border-[color:var(--of-separator)] font-mono text-[0.625rem] uppercase tracking-[0.14em] text-[color:var(--of-ink-secondary)]">
-                    <th className="px-4 py-3 font-medium">Image</th>
-                    <th className="px-4 py-3 font-medium">Code</th>
-                    <th className="px-4 py-3 font-medium">Name</th>
-                    <th className="px-4 py-3 font-medium">Floors</th>
-                    <th className="px-4 py-3 font-medium">Auto</th>
-                    <th className="px-4 py-3 font-medium">Spaces</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
-                    <th className="px-4 py-3 font-medium">Actions</th>
+                    <th className="px-4 py-3 font-medium">{t('locations.image')}</th>
+                    <th className="px-4 py-3 font-medium">{t('common.code')}</th>
+                    <th className="px-4 py-3 font-medium">{t('common.name')}</th>
+                    <th className="px-4 py-3 font-medium">{t('locations.floors')}</th>
+                    <th className="px-4 py-3 font-medium">{t('locations.auto')}</th>
+                    <th className="px-4 py-3 font-medium">{t('locations.spaces')}</th>
+                    <th className="px-4 py-3 font-medium">{t('common.status')}</th>
+                    <th className="px-4 py-3 font-medium">{t('common.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {locations.map((location) => (
+                  {pagination.items.map((location) => (
                     <tr
                       key={location.id}
                       className="border-b border-[color:var(--of-separator-soft)]"
@@ -450,7 +513,11 @@ export function LocationManager() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-display font-medium">
-                          {location.name}
+                          {resolveLocalized(
+                            location.nameEn,
+                            location.namePl,
+                            i18n.language,
+                          )}
                         </div>
                         {location.address ? (
                           <div className="font-mono text-[0.625rem] text-[color:var(--of-ink-secondary)]">
@@ -491,18 +558,18 @@ export function LocationManager() {
                             className="of-btn-ghost"
                             onClick={() => startEdit(location)}
                           >
-                            Edit
+                            {t('common.edit')}
                           </button>
                           <Link
                             to={`/locations/${location.id}`}
                             className="of-btn-ghost"
                           >
-                            Open
+                            {t('common.open')}
                           </Link>
                           <label className="of-btn-ghost cursor-pointer">
                             {uploadingId === location.id
-                              ? 'Uploading…'
-                              : 'Upload photo'}
+                              ? t('locations.uploading')
+                              : t('locations.uploadPhoto')}
                             <input
                               type="file"
                               accept="image/png,image/jpeg,image/webp"
@@ -522,14 +589,18 @@ export function LocationManager() {
                             className="of-btn-ghost"
                             onClick={() => void handleToggleAutoConfirm(location)}
                           >
-                            Auto {location.autoConfirmReservations ? 'off' : 'on'}
+                            {location.autoConfirmReservations
+                              ? t('locations.autoOff')
+                              : t('locations.autoOn')}
                           </button>
                           <button
                             type="button"
                             className="of-btn-ghost"
                             onClick={() => void handleToggleActive(location)}
                           >
-                            {location.isActive ? 'Deactivate' : 'Activate'}
+                            {location.isActive
+                              ? t('locations.deactivate')
+                              : t('locations.activate')}
                           </button>
                           <button
                             type="button"
@@ -537,7 +608,9 @@ export function LocationManager() {
                             disabled={deletingId === location.id}
                             onClick={() => void handleDelete(location)}
                           >
-                            {deletingId === location.id ? 'Deleting…' : 'Delete'}
+                            {deletingId === location.id
+                              ? t('common.deleting')
+                              : t('common.delete')}
                           </button>
                         </div>
                       </td>
@@ -546,6 +619,24 @@ export function LocationManager() {
                 </tbody>
               </table>
             </div>
+          </div>
+        ) : null}
+
+        {!isLoading && !error && locations.length > 0 ? (
+          <div className="mt-4">
+            <PaginationBar
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              totalItems={pagination.totalItems}
+              from={pagination.from}
+              to={pagination.to}
+              pageSize={pagination.pageSize}
+              canGoPrev={pagination.canGoPrev}
+              canGoNext={pagination.canGoNext}
+              onPrev={pagination.goPrev}
+              onNext={pagination.goNext}
+              onPageSizeChange={pagination.setPageSize}
+            />
           </div>
         ) : null}
       </div>

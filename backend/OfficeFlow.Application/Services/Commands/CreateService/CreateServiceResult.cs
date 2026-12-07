@@ -4,7 +4,8 @@ namespace OfficeFlow.Application.Services.Commands.CreateService;
 
 public sealed record CreateServiceResult(
     Guid ServiceId,
-    string Name,
+    string NameEn,
+    string NamePl,
     decimal Price,
     string Currency,
     IReadOnlyList<SpaceType> ApplicableSpaceTypes);

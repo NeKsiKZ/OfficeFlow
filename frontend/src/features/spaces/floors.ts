@@ -1,3 +1,5 @@
+import i18n from '../../i18n/i18n'
+
 /** Absolute system bounds for floor numbers (matches backend Space limits). */
 export const SYSTEM_MIN_FLOOR = -10
 export const SYSTEM_MAX_FLOOR = 50
@@ -31,14 +33,14 @@ export function clampFloor(
 
 export function formatFloorLabel(floor: number): string {
   if (floor === 0) {
-    return '0 · Ground'
+    return i18n.t('floors.ground')
   }
 
   if (floor < 0) {
-    return `${floor} · Basement`
+    return i18n.t('floors.basement', { floor })
   }
 
-  return `${floor} · Floor`
+  return i18n.t('floors.floor', { floor })
 }
 
 export function isFloorInRange(

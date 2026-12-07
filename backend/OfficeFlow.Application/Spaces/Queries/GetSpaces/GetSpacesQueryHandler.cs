@@ -41,7 +41,7 @@ public sealed class GetSpacesQueryHandler
             .Select(space =>
             {
                 locationLookup.TryGetValue(space.LocationId, out var location);
-                return space.ToDto(location?.Name, location?.Code);
+                return space.ToDto(location?.NameEn, location?.NamePl, location?.Code);
             })
             .ToList();
     }

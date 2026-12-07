@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router-dom'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
@@ -57,6 +58,7 @@ export function ReservationsPage() {
 }
 
 function ManagerReservationsPanel() {
+  const { t } = useTranslation()
   const [reservations, setReservations] = useState<Reservation[]>([])
   const [filters, setFilters] = useState<ReservationFilters>({})
   const [isLoading, setIsLoading] = useState(true)
@@ -78,12 +80,12 @@ function ManagerReservationsPanel() {
       const data = await fetchAllReservations()
       setReservations(data)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load reservations.'))
+      setError(getApiErrorMessage(err, t('reservations.loadFailed')))
       setReservations([])
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     void loadReservations()
@@ -97,7 +99,7 @@ function ManagerReservationsPanel() {
       await confirmReservation(reservation.id)
       await loadReservations()
     } catch (err) {
-      setActionError(getApiErrorMessage(err, 'Could not confirm reservation.'))
+      setActionError(getApiErrorMessage(err, t('reservations.confirmFailed')))
     } finally {
       setBusyId(null)
     }
@@ -105,7 +107,7 @@ function ManagerReservationsPanel() {
 
   async function handleCancel(reservation: Reservation) {
     const confirmed = window.confirm(
-      `Cancel reservation for "${reservation.spaceName}"?`,
+      t('reservations.cancelConfirm', { name: reservation.spaceName }),
     )
     if (!confirmed) {
       return
@@ -118,7 +120,7 @@ function ManagerReservationsPanel() {
       await cancelReservation(reservation.id)
       await loadReservations()
     } catch (err) {
-      setActionError(getApiErrorMessage(err, 'Could not cancel reservation.'))
+      setActionError(getApiErrorMessage(err, t('reservations.cancelFailed')))
     } finally {
       setBusyId(null)
     }
@@ -128,27 +130,27 @@ function ManagerReservationsPanel() {
     <section className="space-y-6">
       <PageHeader
         index="[05]"
-        title="Reservations"
-        description="Review pending requests, confirm bookings, or cancel reservations."
+        title={t('reservations.managerTitle')}
+        description={t('reservations.managerDescription')}
       />
 
       {!isLoading && !error && reservations.length > 0 ? (
         <ReservationFilterBar filters={filters} onChange={setFilters} />
       ) : null}
 
-      {isLoading ? <LoadingBlock label="Loading reservations..." /> : null}
+      {isLoading ? <LoadingBlock label={t('reservations.loading')} /> : null}
 
       {error ? (
         <StatusBlock
           tone="error"
-          title="Could not load reservations"
+          title={t('reservations.loadErrorTitle')}
           action={
             <button
               type="button"
               onClick={() => void loadReservations()}
               className="of-btn-primary"
             >
-              Try again
+              {t('common.tryAgain')}
             </button>
           }
         >
@@ -161,14 +163,14 @@ function ManagerReservationsPanel() {
       ) : null}
 
       {!isLoading && !error && reservations.length === 0 ? (
-        <StatusBlock>No reservations in the system yet.</StatusBlock>
+        <StatusBlock>{t('reservations.emptySystem')}</StatusBlock>
       ) : null}
 
       {!isLoading &&
       !error &&
       reservations.length > 0 &&
       filteredReservations.length === 0 ? (
-        <StatusBlock>No reservations match the selected filters.</StatusBlock>
+        <StatusBlock>{t('reservations.noMatchFilters')}</StatusBlock>
       ) : null}
 
       {!isLoading && !error && filteredReservations.length > 0 ? (
@@ -177,12 +179,12 @@ function ManagerReservationsPanel() {
             <table className="min-w-full divide-y divide-[color:var(--of-separator)] text-left text-[0.875rem]">
               <thead className="bg-[color:var(--of-bg)] text-ink-400">
                 <tr>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Space</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">From</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">To</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Cost</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Status</th>
-                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">Actions</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.space')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.from')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.to')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.cost')}</th>
+                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.status')}</th>
+                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[color:var(--of-separator)]">
@@ -215,7 +217,7 @@ function ManagerReservationsPanel() {
                               disabled={isBusy}
                               className="of-btn-primary"
                             >
-                              {isBusy ? 'Working...' : 'Confirm'}
+                              {isBusy ? t('common.working') : t('reservations.confirm')}
                             </button>
                           ) : null}
                           {canCancelReservation(reservation.status) ? (
@@ -225,7 +227,7 @@ function ManagerReservationsPanel() {
                               disabled={isBusy}
                               className="of-btn-danger"
                             >
-                              {isBusy ? 'Working...' : 'Cancel'}
+                              {isBusy ? t('common.working') : t('reservations.cancel')}
                             </button>
                           ) : null}
                           {!canConfirmReservation(reservation.status) &&
@@ -246,10 +248,12 @@ function ManagerReservationsPanel() {
             totalItems={pagination.totalItems}
             from={pagination.from}
             to={pagination.to}
+            pageSize={pagination.pageSize}
             canGoPrev={pagination.canGoPrev}
             canGoNext={pagination.canGoNext}
             onPrev={pagination.goPrev}
             onNext={pagination.goNext}
+            onPageSizeChange={pagination.setPageSize}
           />
         </div>
       ) : null}

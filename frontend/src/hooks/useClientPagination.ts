@@ -5,8 +5,9 @@ import {
   type PageSlice,
 } from '../lib/pagination'
 
-interface UseClientPaginationResult<T> extends PageSlice<T> {
+export interface UseClientPaginationResult<T> extends PageSlice<T> {
   setPage: (page: number) => void
+  setPageSize: (pageSize: number) => void
   goNext: () => void
   goPrev: () => void
   canGoNext: boolean
@@ -15,13 +16,14 @@ interface UseClientPaginationResult<T> extends PageSlice<T> {
 
 export function useClientPagination<T>(
   items: readonly T[],
-  pageSize: number = PAGE_SIZE,
+  initialPageSize: number = PAGE_SIZE,
 ): UseClientPaginationResult<T> {
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSizeState] = useState(initialPageSize)
 
   useEffect(() => {
     setPage(1)
-  }, [items])
+  }, [items, pageSize])
 
   const slice = useMemo(
     () => getPageSlice(items, page, pageSize),
@@ -34,9 +36,15 @@ export function useClientPagination<T>(
     }
   }, [slice.page, page])
 
+  const setPageSize = (nextSize: number) => {
+    setPageSizeState(nextSize)
+    setPage(1)
+  }
+
   return {
     ...slice,
     setPage,
+    setPageSize,
     goNext: () => setPage((current) => current + 1),
     goPrev: () => setPage((current) => current - 1),
     canGoNext: slice.page < slice.totalPages,

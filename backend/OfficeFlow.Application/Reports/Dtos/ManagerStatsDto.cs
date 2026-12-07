@@ -10,7 +10,12 @@ public sealed record ManagerStatsDto(
     OccupancyStatsDto Occupancy,
     IReadOnlyList<StatusBreakdownDto> ByStatus,
     IReadOnlyList<SpaceTypeBreakdownDto> BySpaceType,
-    IReadOnlyList<MonthlyRevenueDto> MonthlyRevenue);
+    /// <summary>
+    /// Chart buckets: daily labels (yyyy-MM-dd) when a bounded range is set,
+    /// otherwise monthly labels (yyyy-MM) for the trailing window.
+    /// </summary>
+    IReadOnlyList<MonthlyRevenueDto> MonthlyRevenue,
+    string ChartGranularity);
 
 public sealed record RevenueStatsDto(
     decimal RecognizedAmount,
@@ -46,4 +51,5 @@ public sealed record MonthlyRevenueDto(
     int Month,
     string Label,
     decimal RecognizedAmount,
-    int ReservationCount);
+    int ReservationCount,
+    int? Day = null);

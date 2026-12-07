@@ -16,19 +16,23 @@ export function resolveLocationImageUrl(imageUrl: string): string {
 }
 
 export interface CreateLocationPayload {
-  name: string
+  nameEn: string
+  namePl: string
   code: string
   address?: string | null
-  description?: string | null
+  descriptionEn?: string | null
+  descriptionPl?: string | null
   minFloorNumber?: number
   maxFloorNumber?: number
   autoConfirmReservations?: boolean
 }
 
 export interface UpdateLocationPayload {
-  name: string
+  nameEn: string
+  namePl: string
   address?: string | null
-  description?: string | null
+  descriptionEn?: string | null
+  descriptionPl?: string | null
   isActive: boolean
   minFloorNumber?: number
   maxFloorNumber?: number

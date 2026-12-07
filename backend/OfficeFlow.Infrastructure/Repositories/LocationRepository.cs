@@ -51,7 +51,7 @@ public sealed class LocationRepository : ILocationRepository
         }
 
         return await query
-            .OrderBy(location => location.Name)
+            .OrderBy(location => location.NameEn)
             .ToListAsync(cancellationToken);
     }
 

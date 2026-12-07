@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { getAuthUser } from '../../features/auth/auth'
 import { clearToken } from '../../features/auth/tokenStorage'
+import { LanguageToggle } from '../../i18n/LanguageToggle'
 import { ThemeToggle } from '../../theme/ThemeToggle'
 
 export function Layout() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const user = getAuthUser()
   const nowLabel = new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z'
@@ -18,8 +21,8 @@ export function Layout() {
     <div className="min-h-app flex flex-col">
       <header className="of-toolbar">
         <div className="mx-auto flex max-w-[96rem] flex-col border-x border-[color:var(--of-separator)]">
-          <div className="flex flex-wrap items-stretch">
-            <div className="flex min-w-[12rem] items-center gap-3 border-b border-[color:var(--of-separator)] px-4 py-3 sm:border-b-0 sm:border-r">
+          <div className="flex min-w-0 items-stretch">
+            <div className="flex shrink-0 items-center gap-3 border-r border-[color:var(--of-separator)] px-4 py-3">
               <div className="min-w-0">
                 <p className="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-brand-600">
                   DWG // OFFICEFLOW
@@ -31,56 +34,60 @@ export function Layout() {
             </div>
 
             <nav
-              className="flex flex-1 flex-wrap items-stretch overflow-x-auto"
-              aria-label="Main navigation"
+              className="flex min-w-0 flex-1 items-stretch"
+              aria-label={t('nav.ariaLabel')}
             >
               <NavItem to="/" end index="01">
-                Locations
+                {t('nav.locations')}
               </NavItem>
               <NavItem to="/reservations" index="02">
-                Reservations
+                {t('nav.reservations')}
               </NavItem>
               {user?.role === 'Tenant' ? (
                 <NavItem to="/my-reservations" index="03">
-                  My reservations
+                  {t('nav.myReservations')}
                 </NavItem>
               ) : null}
               {user?.role === 'Manager' ? (
                 <>
                   <NavItem to="/manage-locations" index="03">
-                    Manage locations
+                    {t('nav.manageLocations')}
                   </NavItem>
                   <NavItem to="/manage-spaces" index="04">
-                    Manage spaces
+                    {t('nav.manageSpaces')}
                   </NavItem>
                   <NavItem to="/manage-floor-plan" index="05">
-                    Floor plan
+                    {t('nav.floorPlan')}
                   </NavItem>
                   <NavItem to="/manage-services" index="06">
-                    Manage services
+                    {t('nav.manageServices')}
                   </NavItem>
                   <NavItem to="/dashboard" index="07">
-                    Ledger
+                    {t('nav.ledger')}
                   </NavItem>
                 </>
               ) : null}
             </nav>
 
-            <div className="ml-auto flex items-stretch border-l border-[color:var(--of-separator-soft)]">
-              <ThemeToggle />
+            <div className="ml-auto flex shrink-0 items-stretch border-l border-[color:var(--of-separator-soft)]">
+              <LanguageToggle />
+              <ThemeToggle className="border-l border-[color:var(--of-separator-soft)]" />
               <button
                 type="button"
                 onClick={handleLogout}
                 className="of-btn-ghost border-l border-[color:var(--of-separator-soft)]"
               >
-                Logout
+                {t('chrome.logout')}
               </button>
             </div>
           </div>
 
           <div className="of-cad-statusbar justify-between border-t border-[color:var(--of-separator)]">
             <span>
-              USER {user ? `${user.role.toUpperCase()} // ${user.email}` : 'GUEST'}
+              USER{' '}
+              {user
+                ? `${user.role.toUpperCase()} // ${user.email}`
+                : t('chrome.userGuest')}
             </span>
             <span className="hidden sm:inline">SCALE 1:100</span>
             <span className="tabular-nums">UTC {nowLabel}</span>
@@ -114,11 +121,14 @@ function NavItem({
       to={to}
       end={end}
       className={({ isActive }) =>
-        ['of-nav-tab', isActive ? 'of-nav-active' : ''].join(' ')
+        [
+          'of-nav-tab min-w-0 flex-1 justify-center',
+          isActive ? 'of-nav-active' : '',
+        ].join(' ')
       }
     >
-      <span className="mr-2 text-ink-400">[{index}]</span>
-      {children}
+      <span className="mr-1.5 hidden text-ink-400 2xl:inline">[{index}]</span>
+      <span className="truncate">{children}</span>
     </NavLink>
   )
 }

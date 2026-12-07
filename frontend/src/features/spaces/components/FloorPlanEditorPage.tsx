@@ -7,6 +7,7 @@ import {
   type FormEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
 import { useTheme } from '../../../theme/ThemeProvider'
@@ -38,6 +39,7 @@ import {
   clampFloor,
   formatFloorLabel,
 } from '../floors'
+import { LocationSelect } from '../../locations/components/LocationSelect'
 import { useLocations } from '../../locations/hooks/useLocations'
 import { useSpaces } from '../hooks/useSpaces'
 import { rasterizePdfFirstPage, readImageDimensions } from '../pdfToImage'
@@ -78,7 +80,11 @@ function isTypingTarget(target: EventTarget | null): boolean {
   )
 }
 
-function getApiErrorMessage(error: unknown, fallback: string): string {
+function getApiErrorMessage(
+  error: unknown,
+  fallback: string,
+  networkError: string,
+): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as
       | { message?: string; errors?: string[] }
@@ -88,6 +94,9 @@ function getApiErrorMessage(error: unknown, fallback: string): string {
     }
     if (data?.message) {
       return data.message
+    }
+    if (error.code === 'ERR_NETWORK') {
+      return networkError
     }
     return error.message
   }
@@ -118,6 +127,12 @@ function spaceRateValue(space: FloorMapSpace): string {
 }
 
 export function FloorPlanEditorPage() {
+  const { t } = useTranslation()
+  const tRef = useRef(t)
+  tRef.current = t
+  const mapEmptyMessageRef = useRef(t('floorPlan.uploadToStart'))
+  mapEmptyMessageRef.current = t('floorPlan.uploadToStart')
+
   const { resolved } = useTheme()
   const { locations } = useLocations(true)
   const [locationId, setLocationId] = useState('')
@@ -249,7 +264,13 @@ export function FloorPlanEditorPage() {
       const data = await fetchFloorMap(locationId, floor)
       setFloorMap(data)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load floor map.'))
+      setError(
+        getApiErrorMessage(
+          err,
+          t('floorPlan.mapLoadFailed'),
+          t('common.networkError'),
+        ),
+      )
       setFloorMap(null)
     } finally {
       setLoading(false)
@@ -374,7 +395,7 @@ export function FloorPlanEditorPage() {
             reduceMotion: true,
             emptyMessage: floorMap?.floorPlan
               ? null
-              : 'Upload a floor plan image to start',
+              : mapEmptyMessageRef.current,
           })
 
           const draft = draftRef.current
@@ -450,7 +471,7 @@ export function FloorPlanEditorPage() {
 
   function closeDraft(points: MapPoint[]) {
     if (points.length < 3) {
-      setError('Draw at least 3 points before closing the polygon.')
+      setError(t('floorPlan.needThreePoints'))
       return
     }
     setPendingPolygon(points)
@@ -459,7 +480,7 @@ export function FloorPlanEditorPage() {
     setSelectedSpaceId(null)
     setBindMode('create')
     setError(null)
-    pushLog('Polygon closed — assign it in the side panel.')
+    pushLog(t('floorPlan.polygonClosed'))
   }
 
   function applyLocalPolygon(spaceId: string, polygon: MapPoint[]) {
@@ -643,9 +664,15 @@ export function FloorPlanEditorPage() {
         spaceId,
         polygon: previousPolygon.map((point) => ({ ...point })),
       })
-      pushLog('Moved space · Ctrl+Z to undo')
+      pushLog(t('floorPlan.movedUndo'))
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not save new position.'))
+      setError(
+        getApiErrorMessage(
+          err,
+          t('floorPlan.savePositionFailed'),
+          t('common.networkError'),
+        ),
+      )
       await reloadMap()
     } finally {
       setBusy(false)
@@ -671,13 +698,19 @@ export function FloorPlanEditorPage() {
       setTool('select')
       pushLog(
         entry.kind === 'remove'
-          ? 'Removal undone · space restored on map'
-          : 'Move undone',
+          ? t('floorPlan.removalUndone')
+          : t('floorPlan.moveUndone'),
       )
       return true
     } catch (err) {
       editorUndoStackRef.current.push(entry)
-      setError(getApiErrorMessage(err, 'Could not undo.'))
+      setError(
+        getApiErrorMessage(
+          err,
+          t('floorPlan.undoFailed'),
+          t('common.networkError'),
+        ),
+      )
       await reloadMap()
       return true
     } finally {
@@ -734,7 +767,7 @@ export function FloorPlanEditorPage() {
       if (event.key === 'Enter') {
         setDraftPoints((current) => {
           if (current.length < 3) {
-            setError('Draw at least 3 points before closing the polygon.')
+            setError(tRef.current('floorPlan.needThreePoints'))
             return current
           }
           setPendingPolygon(current)
@@ -742,7 +775,7 @@ export function FloorPlanEditorPage() {
           setSelectedSpaceId(null)
           setBindMode('create')
           setError(null)
-          pushLog('Polygon closed — assign it in the side panel.')
+          pushLog(tRef.current('floorPlan.polygonClosed'))
           return []
         })
       }
@@ -751,7 +784,7 @@ export function FloorPlanEditorPage() {
         if (activeMove) {
           applyLocalPolygon(activeMove.spaceId, activeMove.originalPolygon)
           moveDragRef.current = null
-          pushLog('Move cancelled')
+          pushLog(tRef.current('floorPlan.moveCancelled'))
           return
         }
         setDraftPoints([])
@@ -800,16 +833,22 @@ export function FloorPlanEditorPage() {
     try {
       let file = fileList[0]
       if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
-        pushLog('Rasterizing PDF…')
+        pushLog(t('floorPlan.rasterizing'))
         file = await rasterizePdfFirstPage(file)
       }
 
       const dims = await readImageDimensions(file)
       await uploadFloorPlan(locationId, floor, file, dims.width, dims.height)
-      pushLog('Floor plan uploaded')
+      pushLog(t('floorPlan.uploaded'))
       await reloadMap()
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Upload failed.'))
+      setError(
+        getApiErrorMessage(
+          err,
+          t('floorPlan.uploadFailed'),
+          t('common.networkError'),
+        ),
+      )
     } finally {
       setBusy(false)
     }
@@ -826,13 +865,13 @@ export function FloorPlanEditorPage() {
     try {
       const parsedPrice = Number(price)
       if (!name.trim() || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-        setError('Name and a positive price are required.')
+        setError(t('floorPlan.namePriceRequired'))
         setBusy(false)
         return
       }
 
       if (!locationId) {
-        setError('Select a location first.')
+        setError(t('floorPlan.selectLocationFirst'))
         setBusy(false)
         return
       }
@@ -860,11 +899,17 @@ export function FloorPlanEditorPage() {
       setPendingPolygon(null)
       setSelectedSpaceId(created.spaceId)
       setTool('select')
-      pushLog(`Created “${name.trim()}”`)
+      pushLog(t('floorPlan.created', { name: name.trim() }))
       await refetch()
       await reloadMap()
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not create space.'))
+      setError(
+        getApiErrorMessage(
+          err,
+          t('floorPlan.createFailed'),
+          t('common.networkError'),
+        ),
+      )
     } finally {
       setBusy(false)
     }
@@ -884,10 +929,16 @@ export function FloorPlanEditorPage() {
       setSelectedSpaceId(linkSpaceId)
       setLinkSpaceId('')
       setTool('select')
-      pushLog('Polygon linked to existing space')
+      pushLog(t('floorPlan.linked'))
       await reloadMap()
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not link polygon.'))
+      setError(
+        getApiErrorMessage(
+          err,
+          t('floorPlan.linkFailed'),
+          t('common.networkError'),
+        ),
+      )
     } finally {
       setBusy(false)
     }
@@ -904,7 +955,7 @@ export function FloorPlanEditorPage() {
     try {
       const parsedPrice = Number(price)
       if (!name.trim() || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-        setError('Name and a positive price are required.')
+        setError(t('floorPlan.namePriceRequired'))
         setBusy(false)
         return
       }
@@ -928,11 +979,17 @@ export function FloorPlanEditorPage() {
             : null,
       })
 
-      pushLog(`Updated “${name.trim()}”`)
+      pushLog(t('floorPlan.updated', { name: name.trim() }))
       await refetch()
       await reloadMap()
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not update space.'))
+      setError(
+        getApiErrorMessage(
+          err,
+          t('floorPlan.updateFailed'),
+          t('common.networkError'),
+        ),
+      )
     } finally {
       setBusy(false)
     }
@@ -941,7 +998,7 @@ export function FloorPlanEditorPage() {
   function copySelectedToClipboard() {
     const space = selectedSpaceRef.current
     if (!space) {
-      setError('Select a space first to copy.')
+      setError(t('floorPlan.selectToCopy'))
       return
     }
 
@@ -958,13 +1015,13 @@ export function FloorPlanEditorPage() {
     clipboardRef.current = payload
     setClipboard(payload)
     setError(null)
-    pushLog(`Copied “${space.name}” · Ctrl+V to paste`)
+    pushLog(t('floorPlan.copied', { name: space.name }))
   }
 
   async function pasteFromClipboard() {
     const payload = clipboardRef.current
     if (!payload) {
-      setError('Clipboard is empty. Select a space and press Ctrl+C first.')
+      setError(t('floorPlan.clipboardEmpty'))
       return
     }
     if (busyRef.current) {
@@ -977,16 +1034,16 @@ export function FloorPlanEditorPage() {
         : payload.hourlyRate
 
     if (rate == null || rate <= 0) {
-      setError('Clipboard space has no usable rate to paste.')
+      setError(t('floorPlan.clipboardNoRate'))
       return
     }
 
     setBusy(true)
     setError(null)
     try {
-      const copyName = `${payload.name} copy`
+      const copyName = `${payload.name}${t('floorPlan.copySuffix')}`
       if (!locationId) {
-        setError('Select a location first.')
+        setError(t('floorPlan.selectLocationFirst'))
         return
       }
 
@@ -1029,11 +1086,17 @@ export function FloorPlanEditorPage() {
       setPendingPolygon(null)
       setSelectedSpaceId(created.spaceId)
       setTool('select')
-      pushLog(`Pasted “${copyName}” · drag to reposition`)
+      pushLog(t('floorPlan.pasted', { name: copyName }))
       await refetch()
       await reloadMap()
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not paste space.'))
+      setError(
+        getApiErrorMessage(
+          err,
+          t('floorPlan.pasteFailed'),
+          t('common.networkError'),
+        ),
+      )
     } finally {
       setBusy(false)
     }
@@ -1062,10 +1125,16 @@ export function FloorPlanEditorPage() {
         polygon: removedPolygon,
       })
       setSelectedSpaceId(null)
-      pushLog(`Removed “${space.name}” · Ctrl+Z to undo`)
+      pushLog(t('floorPlan.removed', { name: space.name }))
       await reloadMap()
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not clear polygon.'))
+      setError(
+        getApiErrorMessage(
+          err,
+          t('floorPlan.clearFailed'),
+          t('common.networkError'),
+        ),
+      )
     } finally {
       setBusy(false)
     }
@@ -1083,26 +1152,17 @@ export function FloorPlanEditorPage() {
     <div className="space-y-5">
       <PageHeader
         index="[03B]"
-        title="Floor plan editor"
-        description="Pick a location, upload a plan for floor 0 or 1, then draw polygons and bind them to spaces."
+        title={t('floorPlan.title')}
+        description={t('floorPlan.description')}
       />
 
       <label className="block max-w-md space-y-1.5">
-        <span className="of-label">Location</span>
-        <select
-          className="of-field"
+        <span className="of-label">{t('common.location')}</span>
+        <LocationSelect
+          locations={locations}
           value={locationId}
-          onChange={(event) => setLocationId(event.target.value)}
-        >
-          {locations.length === 0 ? (
-            <option value="">No locations</option>
-          ) : null}
-          {locations.map((location) => (
-            <option key={location.id} value={location.id}>
-              {location.code} — {location.name}
-            </option>
-          ))}
-        </select>
+          onChange={setLocationId}
+        />
       </label>
 
       <div className="of-grid-frame grid-cols-1 lg:grid-cols-[minmax(0,1fr)_17rem]">
@@ -1111,7 +1171,7 @@ export function FloorPlanEditorPage() {
             <div
               className="flex flex-wrap items-stretch border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)]"
               role="group"
-              aria-label="Floor selection"
+              aria-label={t('floors.selection')}
             >
               {floorOptions.map((value, index) => {
                 const isActive = floor === value
@@ -1138,7 +1198,7 @@ export function FloorPlanEditorPage() {
               })}
             </div>
             <label className="of-btn-secondary cursor-pointer">
-              Upload PNG/JPG/PDF
+              {t('floorPlan.upload')}
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp,application/pdf"
@@ -1155,15 +1215,15 @@ export function FloorPlanEditorPage() {
               className={tool === 'draw' ? 'of-btn-accent' : 'of-btn-ghost'}
               onClick={() => setTool('draw')}
             >
-              Draw
+              {t('floorPlan.draw')}
             </button>
             <button
               type="button"
               className={tool === 'select' ? 'of-btn-accent' : 'of-btn-ghost'}
               onClick={() => setTool('select')}
-              title="Select zone · drag empty area to pan"
+              title={t('floorPlan.selectHint')}
             >
-              Select
+              {t('floorPlan.select')}
             </button>
             <button
               type="button"
@@ -1175,7 +1235,7 @@ export function FloorPlanEditorPage() {
                 }))
               }
             >
-              Zoom +
+              {t('floorPlan.zoomIn')}
             </button>
             <button
               type="button"
@@ -1187,14 +1247,14 @@ export function FloorPlanEditorPage() {
                 }))
               }
             >
-              Zoom −
+              {t('floorPlan.zoomOut')}
             </button>
             <button
               type="button"
               className="of-btn-ghost"
               onClick={() => setView(DEFAULT_EDITOR_VIEW)}
             >
-              Reset view
+              {t('floorPlan.resetView')}
             </button>
             <button
               type="button"
@@ -1202,7 +1262,7 @@ export function FloorPlanEditorPage() {
               disabled={draftPoints.length === 0}
               onClick={() => setDraftPoints((current) => current.slice(0, -1))}
             >
-              Undo point
+              {t('floorPlan.undoPoint')}
             </button>
             <button
               type="button"
@@ -1210,7 +1270,7 @@ export function FloorPlanEditorPage() {
               disabled={draftPoints.length < 3}
               onClick={() => closeDraft(draftPoints)}
             >
-              Close polygon
+              {t('floorPlan.closePolygon')}
             </button>
             <button
               type="button"
@@ -1218,7 +1278,7 @@ export function FloorPlanEditorPage() {
               disabled={!selectedSpace || busy || !!pendingPolygon}
               onClick={() => handleCopySelected()}
             >
-              Copy
+              {t('floorPlan.copy')}
             </button>
             <button
               type="button"
@@ -1226,7 +1286,7 @@ export function FloorPlanEditorPage() {
               disabled={!clipboard || busy || !!pendingPolygon}
               onClick={() => void pasteFromClipboard()}
             >
-              Paste
+              {t('floorPlan.paste')}
             </button>
             <button
               type="button"
@@ -1234,17 +1294,13 @@ export function FloorPlanEditorPage() {
               disabled={!selectedSpaceId || busy}
               onClick={() => void handleDeleteSelected()}
             >
-              Remove selected
+              {t('floorPlan.removeSelected')}
             </button>
           </div>
 
-          <p className="of-caption">
-            Select = click zone / drag to move · empty drag = pan · Shift = axis
-            lock · Wheel = zoom · Alt / middle / right-drag = pan · Ctrl+C/V =
-            copy/paste · Ctrl+Z = undo · Del = remove · Ctrl+0 = reset view.
-          </p>
+          <p className="of-caption">{t('floorPlan.shortcuts')}</p>
 
-          {loading ? <LoadingBlock label="Loading floor plan…" /> : null}
+          {loading ? <LoadingBlock label={t('floorPlan.loading')} /> : null}
           {error ? <StatusBlock tone="error">{error}</StatusBlock> : null}
 
           <div
@@ -1276,7 +1332,7 @@ export function FloorPlanEditorPage() {
             aria-live="polite"
           >
             {activityLog.length === 0 ? (
-              <p className="of-caption text-ink-500">Activity log</p>
+              <p className="of-caption text-ink-500">{t('floorPlan.activityLog')}</p>
             ) : (
               <ul className="space-y-0.5">
                 {activityLog.map((entry, index) => (
@@ -1297,7 +1353,7 @@ export function FloorPlanEditorPage() {
             <>
               <div className="flex items-center justify-between gap-2 border-b border-[color:var(--of-separator-soft)] pb-2">
                 <p className="font-mono text-[0.625rem] uppercase tracking-[0.16em] text-brand-600">
-                  Assign zone
+                  {t('floorPlan.assignZone')}
                 </p>
                 <span className="of-stamp">{pendingPolygon.length} PTS</span>
               </div>
@@ -1313,7 +1369,7 @@ export function FloorPlanEditorPage() {
                   ].join(' ')}
                   onClick={() => setBindMode('create')}
                 >
-                  Create
+                  {t('floorPlan.create')}
                 </button>
                 <button
                   type="button"
@@ -1325,7 +1381,7 @@ export function FloorPlanEditorPage() {
                   ].join(' ')}
                   onClick={() => setBindMode('link')}
                 >
-                  Link
+                  {t('floorPlan.link')}
                 </button>
               </div>
 
@@ -1354,7 +1410,7 @@ export function FloorPlanEditorPage() {
                     className="of-btn-accent w-full py-2"
                     disabled={busy}
                   >
-                    Create & bind
+                    {t('floorPlan.createAndBind')}
                   </button>
                 </form>
               ) : (
@@ -1363,14 +1419,14 @@ export function FloorPlanEditorPage() {
                   onSubmit={(e) => void handleBindLink(e)}
                 >
                   <label className="block space-y-1">
-                    <span className="of-label">Unmapped space</span>
+                    <span className="of-label">{t('floorPlan.unmappedSpace')}</span>
                     <select
                       className="of-field py-2"
                       value={linkSpaceId}
                       onChange={(e) => setLinkSpaceId(e.target.value)}
                       required
                     >
-                      <option value="">Select…</option>
+                      <option value="">{t('floorPlan.selectEllipsis')}</option>
                       {linkableSpaces.map((space: Space) => (
                         <option key={space.id} value={space.id}>
                           {getSpaceTypeLabel(space.type)} · {space.name}
@@ -1380,7 +1436,7 @@ export function FloorPlanEditorPage() {
                   </label>
                   {linkableSpaces.length === 0 ? (
                     <p className="of-caption">
-                      None on this floor — switch to Create.
+                      {t('floorPlan.noneOnFloor')}
                     </p>
                   ) : null}
                   <button
@@ -1388,7 +1444,7 @@ export function FloorPlanEditorPage() {
                     className="of-btn-accent w-full py-2"
                     disabled={busy || !linkSpaceId}
                   >
-                    Link polygon
+                    {t('floorPlan.linkPolygon')}
                   </button>
                 </form>
               )}
@@ -1398,7 +1454,7 @@ export function FloorPlanEditorPage() {
                 className="of-btn-ghost w-full py-2"
                 onClick={() => setPendingPolygon(null)}
               >
-                Discard
+                {t('floorPlan.discard')}
               </button>
             </>
           ) : selectedSpace ? (
@@ -1406,7 +1462,9 @@ export function FloorPlanEditorPage() {
               <div className="flex items-start justify-between gap-2 border-b border-[color:var(--of-separator-soft)] pb-2">
                 <div className="min-w-0">
                   <p className="font-mono text-[0.625rem] uppercase tracking-[0.16em] text-brand-600">
-                    Edit · {getSpaceTypeLabel(selectedSpace.type)}
+                    {t('floorPlan.editType', {
+                      type: getSpaceTypeLabel(selectedSpace.type),
+                    })}
                   </p>
                   <p className="mt-0.5 truncate font-display text-sm font-semibold tracking-[-0.02em] text-ink-900">
                     {selectedSpace.name}
@@ -1442,7 +1500,7 @@ export function FloorPlanEditorPage() {
                     className="of-btn-accent w-full py-2"
                     disabled={busy}
                   >
-                    Save
+                    {t('common.save')}
                   </button>
                   <button
                     type="button"
@@ -1450,29 +1508,28 @@ export function FloorPlanEditorPage() {
                     disabled={busy}
                     onClick={() => handleCopySelected()}
                   >
-                    Copy
+                    {t('floorPlan.copy')}
                   </button>
                 </div>
               </form>
-              <p className="of-caption">
-                Drag zone to move · Shift locks axis.
-              </p>
+              <p className="of-caption">{t('floorPlan.dragHint')}</p>
             </>
           ) : (
             <div className="flex flex-1 flex-col gap-3">
               <div className="border-b border-[color:var(--of-separator-soft)] pb-2">
                 <p className="font-mono text-[0.625rem] uppercase tracking-[0.16em] text-brand-600">
-                  Inspector
+                  {t('floorPlan.inspector')}
                 </p>
                 <p className="mt-1 font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-[color:var(--of-ink-secondary)]">
-                  {tool} · {formatFloorLabel(floor)}
+                  {tool === 'draw' ? t('floorPlan.draw') : t('floorPlan.select')}{' '}
+                  · {formatFloorLabel(floor)}
                 </p>
               </div>
 
               <ol className="space-y-1.5 font-mono text-[0.625rem] uppercase tracking-[0.1em] text-[color:var(--of-ink-secondary)]">
-                <li>1. Draw → close polygon</li>
-                <li>2. Create or link space</li>
-                <li>3. Select zone to edit</li>
+                <li>{t('floorPlan.step1')}</li>
+                <li>{t('floorPlan.step2')}</li>
+                <li>{t('floorPlan.step3')}</li>
               </ol>
             </div>
           )}
@@ -1511,10 +1568,12 @@ function SpaceFields({
   spotNumber: string
   setSpotNumber: (value: string) => void
 }) {
+  const { t } = useTranslation()
+
   return (
     <div className="grid grid-cols-2 gap-2">
       <label className="col-span-2 block space-y-1">
-        <span className="of-label">Name</span>
+        <span className="of-label">{t('common.name')}</span>
         <input
           className="of-field py-2"
           value={name}
@@ -1523,21 +1582,21 @@ function SpaceFields({
         />
       </label>
       <label className="block space-y-1">
-        <span className="of-label">Type</span>
+        <span className="of-label">{t('common.type')}</span>
         <select
           className="of-field py-2"
           value={type}
           disabled={typeLocked}
           onChange={(e) => setType(Number(e.target.value) as SpaceTypeValue)}
         >
-          <option value={SpaceType.Desk}>Desk</option>
-          <option value={SpaceType.Room}>Room</option>
-          <option value={SpaceType.ParkingSpace}>Parking</option>
+          <option value={SpaceType.Desk}>{t('common.desk')}</option>
+          <option value={SpaceType.Room}>{t('common.room')}</option>
+          <option value={SpaceType.ParkingSpace}>{t('common.parking')}</option>
         </select>
       </label>
       <label className="block space-y-1">
         <span className="of-label">
-          {type === SpaceType.Room ? 'PLN/mo' : 'PLN/h'}
+          {type === SpaceType.Room ? t('floorPlan.plnMo') : t('floorPlan.plnH')}
         </span>
         <input
           className="of-field py-2"
@@ -1552,7 +1611,7 @@ function SpaceFields({
       {type === SpaceType.Room ? (
         <>
           <label className="block space-y-1">
-            <span className="of-label">Area m²</span>
+            <span className="of-label">{t('floorPlan.areaM2')}</span>
             <input
               className="of-field py-2"
               type="number"
@@ -1563,7 +1622,7 @@ function SpaceFields({
             />
           </label>
           <label className="block space-y-1">
-            <span className="of-label">Seats</span>
+            <span className="of-label">{t('floorPlan.seats')}</span>
             <input
               className="of-field py-2"
               type="number"
@@ -1576,7 +1635,7 @@ function SpaceFields({
       ) : null}
       {type === SpaceType.ParkingSpace ? (
         <label className="col-span-2 block space-y-1">
-          <span className="of-label">Spot #</span>
+          <span className="of-label">{t('floorPlan.spotNumber')}</span>
           <input
             className="of-field py-2"
             value={spotNumber}

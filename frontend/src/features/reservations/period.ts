@@ -1,3 +1,4 @@
+import i18n from '../../i18n/i18n'
 import { SpaceType, type Space } from '../spaces/types'
 
 export const HOURLY_MIN_HOURS = 1
@@ -50,7 +51,7 @@ export function buildMonthlyPeriodIso(
 ): { startTime: string; endTime: string } {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate)
   if (!match) {
-    throw new Error('Start date must be YYYY-MM-DD.')
+    throw new Error(i18n.t('reservations.validationStartYmd'))
   }
 
   const year = Number(match[1])
@@ -66,7 +67,7 @@ export function buildMonthlyPeriodIso(
 }
 
 export function formatUtcDateLabel(iso: string): string {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(i18n.language, {
     dateStyle: 'medium',
     timeZone: 'UTC',
   }).format(new Date(iso))
@@ -80,24 +81,28 @@ export function validateHourlyPeriod(
   const end = new Date(endLocal)
 
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    return 'Enter a valid start and end date/time.'
+    return i18n.t('reservations.validationStartEnd')
   }
 
   if (end <= start) {
-    return 'End must be after start.'
+    return i18n.t('reservations.validationEndAfterStart')
   }
 
   const hours = (end.getTime() - start.getTime()) / (1000 * 60 * 60)
   if (hours < HOURLY_MIN_HOURS) {
-    return `Hourly bookings must last at least ${HOURLY_MIN_HOURS} hour.`
+    return i18n.t('reservations.validationMinHours', {
+      count: HOURLY_MIN_HOURS,
+    })
   }
 
   if (hours > HOURLY_MAX_HOURS) {
-    return `Hourly bookings cannot exceed ${HOURLY_MAX_HOURS} hours.`
+    return i18n.t('reservations.validationMaxHours', {
+      count: HOURLY_MAX_HOURS,
+    })
   }
 
   if (start.getTime() < Date.now() - 2 * 60 * 1000) {
-    return 'Start cannot be in the past.'
+    return i18n.t('reservations.validationStartPast')
   }
 
   return null
@@ -108,7 +113,7 @@ export function validateMonthlyPeriod(
   monthCount: number,
 ): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
-    return 'Choose a valid start date.'
+    return i18n.t('reservations.validationStartDate')
   }
 
   if (
@@ -116,12 +121,15 @@ export function validateMonthlyPeriod(
     monthCount < ROOM_MIN_MONTHS ||
     monthCount > ROOM_MAX_MONTHS
   ) {
-    return `Choose between ${ROOM_MIN_MONTHS} and ${ROOM_MAX_MONTHS} months.`
+    return i18n.t('reservations.validationMonthRange', {
+      min: ROOM_MIN_MONTHS,
+      max: ROOM_MAX_MONTHS,
+    })
   }
 
   const today = toDateInputValue(new Date())
   if (startDate < today) {
-    return 'Subscription start date cannot be in the past.'
+    return i18n.t('reservations.validationSubStartPast')
   }
 
   return null
@@ -165,7 +173,10 @@ export function monthOptions(
     const value = index + 1
     return {
       value,
-      label: value === 1 ? '1 month' : `${value} months`,
+      label:
+        value === 1
+          ? i18n.t('reservations.monthOne')
+          : i18n.t('reservations.monthMany', { count: value }),
     }
   })
 }

@@ -32,7 +32,7 @@ public sealed class CreateReservationCommandHandlerTests
         _locationRepository
             .Setup(repository => repository.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Guid id, CancellationToken _) =>
-                new Location(id, "Campus", "CAMP", createdAtUtc: DateTime.UtcNow));
+                new Location(id, "Campus", "Kampus", "CAMP", createdAtUtc: DateTime.UtcNow));
     }
 
     private CreateReservationCommandHandler CreateHandler() =>
@@ -108,10 +108,12 @@ public sealed class CreateReservationCommandHandlerTests
         var tenant = CreateTenant();
         var desk = CreateDesk(hourlyRate: 25m);
         var parking = new AdditionalService(
+            "Underground parking",
             "Parking podziemny",
             new Money(50m),
             [SpaceType.Desk, SpaceType.Room]);
         var locker = new AdditionalService(
+            "Locker",
             "Szafka",
             new Money(20m),
             [SpaceType.Desk, SpaceType.Room]);
@@ -166,10 +168,12 @@ public sealed class CreateReservationCommandHandlerTests
         var tenant = CreateTenant();
         var room = new Room("Gabinet 1", "ROOM-1", new Money(2000m), 22m, 4, TestIds.LocationId);
         var parking = new AdditionalService(
+            "Underground parking",
             "Parking podziemny",
             new Money(50m),
             [SpaceType.Desk, SpaceType.Room]);
         var locker = new AdditionalService(
+            "Locker",
             "Szafka",
             new Money(20m),
             [SpaceType.Desk, SpaceType.Room]);
@@ -273,6 +277,7 @@ public sealed class CreateReservationCommandHandlerTests
             .ReturnsAsync(new Location(
                 desk.LocationId,
                 "Campus",
+                "Kampus",
                 "CAMP",
                 createdAtUtc: DateTime.UtcNow,
                 autoConfirmReservations: true));

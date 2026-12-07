@@ -38,7 +38,10 @@ export interface MonthlyRevenue {
   label: string
   recognizedAmount: number
   reservationCount: number
+  day?: number | null
 }
+
+export type ChartGranularity = 'day' | 'month'
 
 export interface ManagerStats {
   generatedAtUtc: string
@@ -51,9 +54,13 @@ export interface ManagerStats {
   byStatus: StatusBreakdown[]
   bySpaceType: SpaceTypeBreakdown[]
   monthlyRevenue: MonthlyRevenue[]
+  chartGranularity: ChartGranularity
 }
 
 export interface ManagerStatsFilters {
   fromUtc?: string
   toUtc?: string
 }
+
+/** Max inclusive day span for custom dashboard ranges (matches backend). */
+export const MANAGER_STATS_MAX_RANGE_DAYS = 90

@@ -10,7 +10,11 @@ public sealed class UpdateLocationCommandValidator : AbstractValidator<UpdateLoc
         RuleFor(command => command.LocationId)
             .NotEmpty();
 
-        RuleFor(command => command.Name)
+        RuleFor(command => command.NameEn)
+            .NotEmpty()
+            .MaximumLength(200);
+
+        RuleFor(command => command.NamePl)
             .NotEmpty()
             .MaximumLength(200);
 
@@ -18,9 +22,13 @@ public sealed class UpdateLocationCommandValidator : AbstractValidator<UpdateLoc
             .MaximumLength(500)
             .When(command => command.Address is not null);
 
-        RuleFor(command => command.Description)
+        RuleFor(command => command.DescriptionEn)
             .MaximumLength(1000)
-            .When(command => command.Description is not null);
+            .When(command => command.DescriptionEn is not null);
+
+        RuleFor(command => command.DescriptionPl)
+            .MaximumLength(1000)
+            .When(command => command.DescriptionPl is not null);
 
         RuleFor(command => command.MinFloorNumber)
             .InclusiveBetween(Space.MinFloorNumber, Space.MaxFloorNumber)
