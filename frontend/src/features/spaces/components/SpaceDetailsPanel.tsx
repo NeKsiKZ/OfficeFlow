@@ -32,14 +32,13 @@ import {
   type Reservation,
   type ReservationStatus,
 } from '../../reservations/types'
+import { getAuthUser } from '../../auth/auth'
 import { fetchServices } from '../../services/servicesApi'
 import {
   formatServicePrice,
   serviceAppliesToSpace,
   type AdditionalService,
 } from '../../services/types'
-import { getTenants } from '../../tenants/tenantsApi'
-import { getTenantDisplayName, type Tenant } from '../../tenants/types'
 import { formatFloorLabel } from '../floors'
 import { formatSpaceRate, getSpaceTypeLabel, type Space } from '../types'
 
@@ -110,17 +109,17 @@ export function SpaceDetailsPanel({
   const monthly = space ? isMonthlySpace(space) : false
 
   const [mode, setMode] = useState<PanelMode>('details')
-  const [tenants, setTenants] = useState<Tenant[]>([])
-  const [tenantsError, setTenantsError] = useState<string | null>(null)
-  const [isLoadingTenants, setIsLoadingTenants] = useState(false)
+  const [isFormSubmitArmed, setIsFormSubmitArmed] = useState(false)
   const [services, setServices] = useState<AdditionalService[]>([])
   const [servicesError, setServicesError] = useState<string | null>(null)
   const [isLoadingServices, setIsLoadingServices] = useState(false)
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([])
-  const [tenantId, setTenantId] = useState('')
-  const [startTime, setStartTime] = useState(defaultHourlyStartValue)
-  const [endTime, setEndTime] = useState(defaultHourlyEndValue)
-  const [roomStartDate, setRoomStartDate] = useState(defaultRoomStartDateValue)
+  const [startTime, setStartTime] = useState(() => defaultHourlyStartValue())
+  const authTenantId = getAuthUser()?.tenantId ?? null
+  const [endTime, setEndTime] = useState(() => defaultHourlyEndValue())
+  const [roomStartDate, setRoomStartDate] = useState(() =>
+    defaultRoomStartDateValue(),
+  )
   const [monthCount, setMonthCount] = useState(1)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -134,7 +133,7 @@ export function SpaceDetailsPanel({
 
   useEffect(() => {
     setMode('details')
-    setTenantId('')
+    setIsFormSubmitArmed(false)
     setStartTime(defaultHourlyStartValue())
     setEndTime(defaultHourlyEndValue())
     setRoomStartDate(defaultRoomStartDateValue())
@@ -145,9 +144,26 @@ export function SpaceDetailsPanel({
     setCreatedReservation(null)
     setShowPaymentCard(false)
     setPaySuccessMessage(null)
-    setTenantsError(null)
     setServicesError(null)
   }, [space?.id])
+
+  // Prevent Reserve → Confirm click-through: same button slot must not
+  // submit the form on the same pointer gesture that opened it.
+  useEffect(() => {
+    if (mode !== 'form') {
+      setIsFormSubmitArmed(false)
+      return
+    }
+
+    const timerId = window.setTimeout(() => {
+      setIsFormSubmitArmed(true)
+    }, 400)
+
+    return () => {
+      window.clearTimeout(timerId)
+      setIsFormSubmitArmed(false)
+    }
+  }, [mode])
 
   useEffect(() => {
     if (!isOpen || mode !== 'form') {
@@ -157,40 +173,26 @@ export function SpaceDetailsPanel({
     let isActive = true
 
     async function loadFormData() {
-      setIsLoadingTenants(true)
       setIsLoadingServices(true)
-      setTenantsError(null)
       setServicesError(null)
 
       try {
-        const [tenantData, serviceData] = await Promise.all([
-          getTenants(),
-          fetchServices(),
-        ])
+        const serviceData = await fetchServices()
 
         if (!isActive) {
           return
         }
 
-        const activeTenants = tenantData.filter((tenant) => tenant.isActive)
-        setTenants(activeTenants)
         setServices(serviceData)
-
-        if (activeTenants.length > 0) {
-          setTenantId((current) => current || activeTenants[0].id)
-        }
       } catch (error) {
         if (isActive) {
           const message =
             getApiErrorMessage(error) || t('spaces.createFailedReservation')
-          setTenantsError(message)
           setServicesError(message)
-          setTenants([])
           setServices([])
         }
       } finally {
         if (isActive) {
-          setIsLoadingTenants(false)
           setIsLoadingServices(false)
         }
       }
@@ -253,10 +255,25 @@ export function SpaceDetailsPanel({
     )
   }
 
+  function openReservationForm() {
+    setSuccessMessage(null)
+    setSubmitError(null)
+    setCreatedReservation(null)
+    setShowPaymentCard(false)
+    setPaySuccessMessage(null)
+    setIsFormSubmitArmed(false)
+    setMode('form')
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (!space) {
+    if (!space || !isFormSubmitArmed) {
+      return
+    }
+
+    if (!authTenantId) {
+      setSubmitError(t('spaces.tenantRequired'))
       return
     }
 
@@ -292,7 +309,7 @@ export function SpaceDetailsPanel({
       const created = normalizeCreateResult(
         (await createReservation({
           spaceId: space.id,
-          tenantId,
+          tenantId: authTenantId,
           startTime: startIso,
           endTime: endIso,
           serviceIds: selectedServiceIds,
@@ -304,7 +321,6 @@ export function SpaceDetailsPanel({
       setPaySuccessMessage(null)
       setSuccessMessage(t('spaces.createdPayNow'))
       setMode('details')
-      setTenantId('')
       setSelectedServiceIds([])
       setStartTime(defaultHourlyStartValue())
       setEndTime(defaultHourlyEndValue())
@@ -339,6 +355,7 @@ export function SpaceDetailsPanel({
 
   function handleClose() {
     setMode('details')
+    setIsFormSubmitArmed(false)
     setSuccessMessage(null)
     setSubmitError(null)
     setCreatedReservation(null)
@@ -489,31 +506,8 @@ export function SpaceDetailsPanel({
                 className="space-y-4 border-t border-[color:var(--of-separator)] pt-4"
                 onSubmit={handleSubmit}
               >
-                <label className="block space-y-1.5">
-                  <span className="of-label">{t('spaces.tenant')}</span>
-                  <select
-                    required
-                    value={tenantId}
-                    onChange={(event) => setTenantId(event.target.value)}
-                    disabled={isLoadingTenants || tenants.length === 0}
-                    className="of-field"
-                  >
-                    {isLoadingTenants ? (
-                      <option value="">{t('spaces.loadingTenants')}</option>
-                    ) : null}
-                    {!isLoadingTenants && tenants.length === 0 ? (
-                      <option value="">{t('spaces.noTenants')}</option>
-                    ) : null}
-                    {tenants.map((tenant) => (
-                      <option key={tenant.id} value={tenant.id}>
-                        {getTenantDisplayName(tenant)} — {tenant.email}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                {tenantsError ? (
-                  <p className="of-alert-error">{tenantsError}</p>
+                {!authTenantId ? (
+                  <p className="of-alert-error">{t('spaces.tenantRequired')}</p>
                 ) : null}
 
                 {monthly ? (
@@ -574,8 +568,6 @@ export function SpaceDetailsPanel({
                   </>
                 ) : (
                   <>
-                    <p className="of-caption">{t('spaces.hourlyBillingHint')}</p>
-
                     <label className="block space-y-1.5">
                       <span className="of-label">{t('spaces.start')}</span>
                       <input
@@ -728,11 +720,7 @@ export function SpaceDetailsPanel({
                 <button
                   type="button"
                   disabled={!space.isActive}
-                  onClick={() => {
-                    setSuccessMessage(null)
-                    setSubmitError(null)
-                    setMode('form')
-                  }}
+                  onClick={openReservationForm}
                   className="of-btn-secondary w-full"
                 >
                   {t('spaces.reserveAnother')}
@@ -742,14 +730,7 @@ export function SpaceDetailsPanel({
               <button
                 type="button"
                 disabled={!space.isActive}
-                onClick={() => {
-                  setSuccessMessage(null)
-                  setSubmitError(null)
-                  setCreatedReservation(null)
-                  setShowPaymentCard(false)
-                  setPaySuccessMessage(null)
-                  setMode('form')
-                }}
+                onClick={openReservationForm}
                 className="of-btn-accent w-full py-3.5"
               >
                 {t('spaces.reserve')}
@@ -760,10 +741,7 @@ export function SpaceDetailsPanel({
                   type="submit"
                   form="reservation-form"
                   disabled={
-                    isSubmitting ||
-                    isLoadingTenants ||
-                    !tenantId ||
-                    tenants.length === 0
+                    isSubmitting || !authTenantId || !isFormSubmitArmed
                   }
                   className="of-btn-accent w-full py-3.5"
                 >
@@ -776,6 +754,7 @@ export function SpaceDetailsPanel({
                   onClick={() => {
                     setMode('details')
                     setSubmitError(null)
+                    setIsFormSubmitArmed(false)
                   }}
                   className="of-btn-secondary w-full"
                 >

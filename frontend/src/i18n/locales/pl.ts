@@ -283,13 +283,9 @@ const pl: TranslationResources = {
     people: '{{count}} osób',
     area: 'Powierzchnia',
     spot: 'Miejsce',
-    tenant: 'Najemca',
-    loadingTenants: 'Ładowanie najemców…',
-    noTenants: 'Brak dostępnych najemców',
+    tenantRequired: 'Zaloguj się jako najemca, aby utworzyć rezerwację.',
     roomBillingHint:
       'Pokoje rozliczane są za pełne miesiące kalendarzowe. Wybierz datę startu i liczbę miesięcy.',
-    hourlyBillingHint:
-      'Rezerwacja godzinowa: 1–12 godzin. Koniec musi być po starcie.',
     startDate: 'Data rozpoczęcia',
     duration: 'Czas trwania',
     endsUtc: 'Kończy się {{date}} (kalendarz UTC)',

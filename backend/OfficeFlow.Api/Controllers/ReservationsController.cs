@@ -66,9 +66,34 @@ public sealed class ReservationsController : ControllerBase
         [FromBody] CreateReservationRequest request,
         CancellationToken cancellationToken)
     {
+        Guid tenantId;
+        if (User.IsInRole(Roles.Tenant))
+        {
+            var actorTenantId = GetTenantIdFromClaims();
+            if (actorTenantId is null)
+            {
+                return Forbid();
+            }
+
+            tenantId = actorTenantId.Value;
+        }
+        else if (User.IsInRole(Roles.Manager))
+        {
+            if (request.TenantId == Guid.Empty)
+            {
+                return BadRequest(new { message = "TenantId is required when creating a reservation as a manager." });
+            }
+
+            tenantId = request.TenantId;
+        }
+        else
+        {
+            return Forbid();
+        }
+
         var command = new CreateReservationCommand(
             request.SpaceId,
-            request.TenantId,
+            tenantId,
             request.StartTime,
             request.EndTime,
             request.ServiceIds);

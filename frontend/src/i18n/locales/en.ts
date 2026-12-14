@@ -280,13 +280,9 @@ const en = {
     people: '{{count}} people',
     area: 'Area',
     spot: 'Spot',
-    tenant: 'Tenant',
-    loadingTenants: 'Loading tenants…',
-    noTenants: 'No tenants available',
+    tenantRequired: 'Sign in as a tenant to create a reservation.',
     roomBillingHint:
       'Rooms are billed per calendar month. Choose a start date and how many months to rent.',
-    hourlyBillingHint:
-      'Hourly booking: 1–12 hours. End must be after start.',
     startDate: 'Start date',
     duration: 'Duration',
     endsUtc: 'Ends {{date}} (UTC calendar)',
