@@ -7,8 +7,11 @@ import {
 } from '../../../i18n/localizedContent'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
+import { SortableTh } from '../../../components/ui/SortableTh'
 import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
 import { useClientPagination } from '../../../hooks/useClientPagination'
+import { useConfirmDialog } from '../../../hooks/useConfirmDialog'
+import { useTableSort } from '../../../hooks/useTableSort'
 import { getSpaceTypeLabel, type SpaceType } from '../../spaces/types'
 import {
   filterServices,
@@ -57,6 +60,7 @@ function getApiErrorMessage(
 
 export function ServiceManager() {
   const { t, i18n } = useTranslation()
+  const { confirm, dialog } = useConfirmDialog()
   const [services, setServices] = useState<AdditionalService[]>([])
   const [filters, setFilters] = useState<ServiceFilters>({})
   const [isLoading, setIsLoading] = useState(true)
@@ -79,7 +83,25 @@ export function ServiceManager() {
     () => filterServices(services, filters),
     [services, filters],
   )
-  const pagination = useClientPagination(filteredServices)
+  const serviceSortAccessors = useMemo(
+    () => ({
+      name: (service: AdditionalService) =>
+        resolveLocalized(service.nameEn, service.namePl, i18n.language),
+      description: (service: AdditionalService) =>
+        resolveLocalizedOptional(
+          service.descriptionEn,
+          service.descriptionPl,
+          i18n.language,
+        ) ?? '',
+      spaceTypes: (service: AdditionalService) =>
+        service.applicableSpaceTypes.length,
+      price: (service: AdditionalService) => service.price,
+    }),
+    [i18n.language],
+  )
+  const { sortedItems: sortedServices, sortKey, direction, requestSort } =
+    useTableSort(filteredServices, serviceSortAccessors)
+  const pagination = useClientPagination(sortedServices)
 
   const loadServices = useCallback(async () => {
     setIsLoading(true)
@@ -179,9 +201,12 @@ export function ServiceManager() {
   }
 
   async function handleDelete(id: string, serviceName: string) {
-    const confirmed = window.confirm(
-      t('services.deleteConfirm', { name: serviceName }),
-    )
+    const confirmed = await confirm({
+      title: t('common.confirmDeleteTitle'),
+      message: t('services.deleteConfirm', { name: serviceName }),
+      confirmLabel: t('common.delete'),
+      tone: 'danger',
+    })
     if (!confirmed) {
       return
     }
@@ -371,11 +396,33 @@ export function ServiceManager() {
             <table className="min-w-full divide-y divide-[color:var(--of-separator)] text-left text-[0.875rem]">
               <thead className="bg-[color:var(--of-bg)] text-ink-400">
                 <tr>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.name')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.description')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('services.spaceTypes')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.price')}</th>
-                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.actions')}</th>
+                  <SortableTh
+                    label={t('common.name')}
+                    active={sortKey === 'name'}
+                    direction={direction}
+                    onClick={() => requestSort('name')}
+                  />
+                  <SortableTh
+                    label={t('common.description')}
+                    active={sortKey === 'description'}
+                    direction={direction}
+                    onClick={() => requestSort('description')}
+                  />
+                  <SortableTh
+                    label={t('services.spaceTypes')}
+                    active={sortKey === 'spaceTypes'}
+                    direction={direction}
+                    onClick={() => requestSort('spaceTypes')}
+                  />
+                  <SortableTh
+                    label={t('common.price')}
+                    active={sortKey === 'price'}
+                    direction={direction}
+                    onClick={() => requestSort('price')}
+                  />
+                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">
+                    {t('common.actions')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[color:var(--of-separator)]">
@@ -464,6 +511,8 @@ export function ServiceManager() {
           ) : null}
         </div>
       ) : null}
+
+      {dialog}
     </section>
   )
 }

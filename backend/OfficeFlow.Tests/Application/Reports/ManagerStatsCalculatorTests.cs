@@ -134,6 +134,61 @@ public sealed class ManagerStatsCalculatorTests
     }
 
     [Fact]
+    public void Calculate_LongBoundedRange_BuildsMonthlySeries()
+    {
+        var now = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
+        var from = new DateTime(2026, 7, 1, 0, 0, 0, DateTimeKind.Utc);
+        var to = new DateTime(2026, 12, 11, 23, 59, 59, DateTimeKind.Utc);
+
+        var desk = new Desk("Desk A", "D-A", new Money(50m), TestIds.LocationId);
+        var tenant = new Tenant("Jan", "Kowalski", "jan@officeflow.local");
+
+        var july = new Reservation(
+            tenant,
+            desk,
+            new DateRange(
+                new DateTime(2026, 7, 10, 9, 0, 0, DateTimeKind.Utc),
+                new DateTime(2026, 7, 10, 11, 0, 0, DateTimeKind.Utc)),
+            clockUtc: new DateTime(2026, 7, 9, 0, 0, 0, DateTimeKind.Utc));
+        july.Confirm();
+        july.TryCompleteIfDue(now).Should().BeTrue();
+
+        var stats = ManagerStatsCalculator.Calculate(
+            [july],
+            [july],
+            [desk],
+            now,
+            from,
+            to);
+
+        stats.ChartGranularity.Should().Be("month");
+        stats.MonthlyRevenue.Should().HaveCount(6);
+        stats.MonthlyRevenue[0].Label.Should().Be("2026-07");
+        stats.MonthlyRevenue[0].RecognizedAmount.Should().Be(100m);
+        stats.MonthlyRevenue[^1].Label.Should().Be("2026-12");
+    }
+
+    [Fact]
+    public void Calculate_UnboundedRange_BuildsTwentyFourMonthSeries()
+    {
+        var now = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
+        var desk = new Desk("Desk A", "D-A", new Money(50m), TestIds.LocationId);
+
+        var stats = ManagerStatsCalculator.Calculate(
+            [],
+            [],
+            [desk],
+            now,
+            fromUtc: null,
+            toUtc: null);
+
+        stats.ChartGranularity.Should().Be("month");
+        stats.MonthlyRevenue.Should().HaveCount(ManagerStatsLimits.MaxRangeMonths);
+        stats.MonthlyRevenue[0].Label.Should().Be("2025-01");
+        stats.MonthlyRevenue[^1].Label.Should().Be("2026-12");
+    }
+
+    [Fact]
     public void Calculate_PendingCountUsesLiveQueue_EvenWhenOutsideRevenuePeriod()
     {
         var now = new DateTime(2026, 10, 17, 12, 0, 0, DateTimeKind.Utc);

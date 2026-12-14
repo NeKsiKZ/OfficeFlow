@@ -39,16 +39,16 @@ export function Layout() {
               <NavItem to="/" end index="01">
                 {t('nav.locations')}
               </NavItem>
-              <NavItem to="/reservations" index="02">
-                {t('nav.reservations')}
-              </NavItem>
               {user?.role === 'Tenant' ? (
-                <NavItem to="/my-reservations" index="03">
+                <NavItem to="/my-reservations" index="02">
                   {t('nav.myReservations')}
                 </NavItem>
               ) : null}
               {user?.role === 'Manager' ? (
                 <>
+                  <NavItem to="/reservations" index="02">
+                    {t('nav.reservations')}
+                  </NavItem>
                   <NavItem to="/manage-locations" index="03">
                     {t('nav.manageLocations')}
                   </NavItem>

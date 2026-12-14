@@ -4,8 +4,11 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
+import { SortableTh } from '../../../components/ui/SortableTh'
 import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
 import { useClientPagination } from '../../../hooks/useClientPagination'
+import { useConfirmDialog } from '../../../hooks/useConfirmDialog'
+import { useTableSort } from '../../../hooks/useTableSort'
 import {
   filterSpaces,
   type ManageSpaceFilters,
@@ -19,6 +22,7 @@ import {
   formatSpaceRate,
   getSpaceTypeLabel,
   SpaceType,
+  type Space,
   type SpaceType as SpaceTypeValue,
 } from '../types'
 import { ManageSpaceFilterBar } from './ManageSpaceFilterBar'
@@ -71,6 +75,7 @@ function buildSpaceCode(name: string, type: SpaceTypeValue): string {
 
 export function SpaceManager() {
   const { t } = useTranslation()
+  const { confirm, dialog } = useConfirmDialog()
   const { locations } = useLocations(true)
   const [locationId, setLocationId] = useState('')
   const { spaces, isLoading, error, refetch } = useSpaces(
@@ -127,7 +132,20 @@ export function SpaceManager() {
     () => filterSpaces(spaces, filters),
     [spaces, filters],
   )
-  const pagination = useClientPagination(filteredSpaces)
+  const spaceSortAccessors = useMemo(
+    () => ({
+      name: (space: Space) => space.name,
+      code: (space: Space) => space.code,
+      type: (space: Space) => space.type,
+      price: (space: Space) =>
+        space.hourlyRate ?? space.monthlySubscriptionRate ?? 0,
+      status: (space: Space) => (space.isActive ? 1 : 0),
+    }),
+    [],
+  )
+  const { sortedItems: sortedSpaces, sortKey, direction, requestSort } =
+    useTableSort(filteredSpaces, spaceSortAccessors)
+  const pagination = useClientPagination(sortedSpaces)
 
   function resetForm() {
     setName('')
@@ -196,9 +214,12 @@ export function SpaceManager() {
   }
 
   async function handleDelete(id: string, spaceName: string) {
-    const confirmed = window.confirm(
-      t('spaces.deleteConfirm', { name: spaceName }),
-    )
+    const confirmed = await confirm({
+      title: t('common.confirmDeleteTitle'),
+      message: t('spaces.deleteConfirm', { name: spaceName }),
+      confirmLabel: t('common.delete'),
+      tone: 'danger',
+    })
     if (!confirmed) {
       return
     }
@@ -372,12 +393,39 @@ export function SpaceManager() {
             <table className="min-w-full divide-y divide-[color:var(--of-separator)] text-left text-[0.875rem]">
               <thead className="bg-[color:var(--of-bg)] text-ink-400">
                 <tr>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.name')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.code')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.type')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.price')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.status')}</th>
-                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.actions')}</th>
+                  <SortableTh
+                    label={t('common.name')}
+                    active={sortKey === 'name'}
+                    direction={direction}
+                    onClick={() => requestSort('name')}
+                  />
+                  <SortableTh
+                    label={t('common.code')}
+                    active={sortKey === 'code'}
+                    direction={direction}
+                    onClick={() => requestSort('code')}
+                  />
+                  <SortableTh
+                    label={t('common.type')}
+                    active={sortKey === 'type'}
+                    direction={direction}
+                    onClick={() => requestSort('type')}
+                  />
+                  <SortableTh
+                    label={t('common.price')}
+                    active={sortKey === 'price'}
+                    direction={direction}
+                    onClick={() => requestSort('price')}
+                  />
+                  <SortableTh
+                    label={t('common.status')}
+                    active={sortKey === 'status'}
+                    direction={direction}
+                    onClick={() => requestSort('status')}
+                  />
+                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">
+                    {t('common.actions')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[color:var(--of-separator)]">
@@ -454,6 +502,8 @@ export function SpaceManager() {
           ) : null}
         </div>
       ) : null}
+
+      {dialog}
     </section>
   )
 }

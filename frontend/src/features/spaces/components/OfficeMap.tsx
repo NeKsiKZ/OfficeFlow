@@ -83,6 +83,7 @@ export function OfficeMap({
 
   useEffect(() => {
     setFloor(clampFloor(0, minFloorNumber, maxFloorNumber))
+    setFloorMap(null)
   }, [locationId, minFloorNumber, maxFloorNumber])
 
   useEffect(() => {
@@ -94,19 +95,39 @@ export function OfficeMap({
     setPreviewToLocal(toLocalInputValue(previewRangeUtc.toUtc))
   }, [previewRangeUtc])
 
+  const filteredSpaceIds = useMemo(
+    () => new Set(spaces.map((space) => space.id)),
+    [spaces],
+  )
+
   const occupiedFloors = useMemo(
     () => [...new Set(spaces.map((space) => space.floorNumber))],
     [spaces],
   )
 
+  /** Floor-plan zones limited to spaces that match the catalog filters. */
+  const visibleMapSpaces = useMemo(() => {
+    if (!floorMap) {
+      return []
+    }
+
+    return floorMap.spaces.filter(
+      (space) =>
+        filteredSpaceIds.has(space.id) && space.floorNumber === floor,
+    )
+  }, [floorMap, filteredSpaceIds, floor])
+
   const previewFromUtc = localInputToIso(previewFromLocal)
   const previewToUtc = localInputToIso(previewToLocal)
 
   useEffect(() => {
-    let cancelled = false
+    if (selectedSpace && !filteredSpaceIds.has(selectedSpace.id)) {
+      onSelect(null)
+    }
+  }, [filteredSpaceIds, selectedSpace, onSelect])
 
-    // Drop previous floor zones immediately so they never flash on the next floor.
-    setFloorMap(null)
+  useEffect(() => {
+    let cancelled = false
     setLoading(true)
     setError(null)
 
@@ -123,7 +144,6 @@ export function OfficeMap({
         }
       } catch {
         if (!cancelled) {
-          setFloorMap(null)
           setError(t('spaces.mapLoadFailed'))
         }
       } finally {
@@ -137,15 +157,22 @@ export function OfficeMap({
     return () => {
       cancelled = true
     }
-  }, [locationId, floor, previewFromUtc, previewToUtc, reloadToken, t])
+    // `t` omitted on purpose — identity churn was clearing the canvas mid-filter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- stable request key only
+  }, [locationId, floor, previewFromUtc, previewToUtc, reloadToken])
 
   function handleFloorChange(next: number) {
     setFloor(next)
+    // Clear only on explicit floor switch so previous floor zones never linger.
     setFloorMap(null)
     onSelect(null)
   }
 
   function handleSelectMapSpace(mapSpace: FloorMapSpace) {
+    if (!filteredSpaceIds.has(mapSpace.id)) {
+      return
+    }
+
     const match = spaces.find((space) => space.id === mapSpace.id)
     if (match) {
       onSelect(match)
@@ -181,7 +208,9 @@ export function OfficeMap({
     ? t('spaces.noFloorPlan')
     : floorMap.spaces.length === 0
       ? t('spaces.noZones')
-      : null
+      : visibleMapSpaces.length === 0
+        ? t('spaces.noZonesMatchFilters')
+        : null
 
   return (
     <div className="space-y-4">
@@ -246,7 +275,7 @@ export function OfficeMap({
       <CampusMapCanvas
         floor={floor}
         imageUrl={imageUrl}
-        spaces={floorMap?.spaces ?? []}
+        spaces={visibleMapSpaces}
         selectedSpaceId={selectedSpace?.id ?? null}
         onSelect={handleSelectMapSpace}
         emptyMessage={emptyMessage}

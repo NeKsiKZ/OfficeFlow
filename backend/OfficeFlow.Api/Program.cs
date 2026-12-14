@@ -116,6 +116,12 @@ using (var scope = app.Services.CreateScope())
     // Presentation logins (admin is config-only; tenants are ensured here).
     DbInitializer.EnsurePresentationAccounts(context);
 
+    // Desk / room / parking inventories for every building except Novolife.
+    DbInitializer.EnsurePresentationSpaces(context);
+
+    // Past completed bookings (mid-2025 → 11 Dec 2026); free occupancy from 12 Dec 2026.
+    DbInitializer.EnsurePresentationHistoricalReservations(context);
+
     // Set Database:SeedOnStartup=false to keep an empty schema for manual presentation data.
     if (builder.Configuration.GetValue("Database:SeedOnStartup", defaultValue: true))
     {

@@ -1,3 +1,5 @@
+using OfficeFlow.Application.Reservations;
+using OfficeFlow.Application.Spaces;
 using OfficeFlow.Domain.Entities;
 using OfficeFlow.Domain.Enums;
 using OfficeFlow.Domain.Exceptions;
@@ -48,6 +50,362 @@ public static class DbInitializer
             email: "anna@officeflow.com",
             phoneNumber: "+48 501 200 300",
             companyName: "Nowak Design Studio");
+    }
+
+    /// <summary>
+    /// Seeds desk / room / parking inventories (10–50 spaces) for every location
+    /// except Novolife Headquarters. Skips buildings that already have spaces.
+    /// </summary>
+    public static void EnsurePresentationSpaces(ApplicationDbContext context)
+    {
+        var locations = context.Locations.OrderBy(location => location.Code).ToList();
+        if (locations.Count == 0)
+        {
+            return;
+        }
+
+        var occupiedLocationIds = context.Spaces
+            .Select(space => space.LocationId)
+            .Distinct()
+            .ToHashSet();
+
+        var added = false;
+
+        foreach (var location in locations)
+        {
+            var hasSpaces = occupiedLocationIds.Contains(location.Id);
+            if (!PresentationSpaceSeedPlanner.ShouldSeedLocation(
+                    location.Code,
+                    location.NameEn,
+                    hasSpaces))
+            {
+                continue;
+            }
+
+            var spaces = CreatePresentationSpacesForLocation(location);
+            context.Spaces.AddRange(spaces);
+            added = true;
+        }
+
+        if (added)
+        {
+            context.SaveChanges();
+        }
+    }
+
+    /// <summary>
+    /// Seeds 60–150 completed past reservations per location (mid-2025 → 11 Dec 2026).
+    /// Ensures no seeded booking is active on/after 12 Dec 2026.
+    /// </summary>
+    public static void EnsurePresentationHistoricalReservations(ApplicationDbContext context)
+    {
+        var tenants = context.Tenants.Where(tenant => tenant.IsActive).OrderBy(tenant => tenant.Email).ToList();
+        if (tenants.Count == 0)
+        {
+            return;
+        }
+
+        var locations = context.Locations.OrderBy(location => location.Code).ToList();
+        if (locations.Count == 0)
+        {
+            return;
+        }
+
+        var allSpaces = context.Spaces.Where(space => space.IsActive).ToList();
+        var spacesByLocation = allSpaces
+            .GroupBy(space => space.LocationId)
+            .ToDictionary(group => group.Key, group => group.ToList());
+
+        var spaceLocationById = allSpaces.ToDictionary(space => space.Id, space => space.LocationId);
+        var reservationCounts = context.Reservations
+            .Select(reservation => reservation.SpaceId)
+            .AsEnumerable()
+            .Where(spaceId => spaceLocationById.ContainsKey(spaceId))
+            .GroupBy(spaceId => spaceLocationById[spaceId])
+            .ToDictionary(group => group.Key, group => group.Count());
+
+        var roomMonthStarts = PresentationReservationSeedPlanner.EligibleRoomMonthStarts();
+        var added = false;
+
+        foreach (var location in locations)
+        {
+            if (!spacesByLocation.TryGetValue(location.Id, out var spaces) || spaces.Count == 0)
+            {
+                continue;
+            }
+
+            var existingCount = reservationCounts.GetValueOrDefault(location.Id);
+            var target = PresentationReservationSeedPlanner.ResolveReservationCount(location.Code);
+            if (existingCount >= PresentationReservationSeedPlanner.MinReservationsPerLocation)
+            {
+                continue;
+            }
+
+            var toCreate = target - existingCount;
+            var created = CreateHistoricalReservationsForLocation(
+                tenants,
+                spaces,
+                roomMonthStarts,
+                location.Code,
+                toCreate);
+
+            if (created.Count == 0)
+            {
+                continue;
+            }
+
+            context.Reservations.AddRange(created);
+            added = true;
+        }
+
+        if (added)
+        {
+            context.SaveChanges();
+        }
+
+        ClearOccupancyFromFreeDay(context);
+    }
+
+    /// <summary>
+    /// Cancels any pending/confirmed bookings that would still occupy spaces on/after 12 Dec 2026.
+    /// Completes confirmed bookings whose period already ended by that day.
+    /// </summary>
+    private static void ClearOccupancyFromFreeDay(ApplicationDbContext context)
+    {
+        var freeFrom = PresentationReservationSeedPlanner.OccupancyFreeFromUtc;
+        var changed = false;
+
+        foreach (var reservation in context.Reservations.ToList())
+        {
+            if (reservation.Status is ReservationStatus.Pending or ReservationStatus.Confirmed
+                && reservation.Period.EndUtc > freeFrom)
+            {
+                reservation.Cancel();
+                changed = true;
+                continue;
+            }
+
+            if (reservation.TryCompleteIfDue(freeFrom))
+            {
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            context.SaveChanges();
+        }
+    }
+
+    private static List<Reservation> CreateHistoricalReservationsForLocation(
+        IReadOnlyList<Tenant> tenants,
+        IReadOnlyList<Space> spaces,
+        IReadOnlyList<DateTime> roomMonthStarts,
+        string locationCode,
+        int toCreate)
+    {
+        var desks = spaces.OfType<Desk>().OrderBy(space => space.Code).ToList();
+        var rooms = spaces.OfType<Room>().OrderBy(space => space.Code).ToList();
+        var parking = spaces.OfType<ParkingSpace>().OrderBy(space => space.Code).ToList();
+
+        if (desks.Count == 0 && rooms.Count == 0 && parking.Count == 0)
+        {
+            return [];
+        }
+
+        var rng = new Random(PresentationReservationSeedPlanner.StableSeed(locationCode));
+        var reservations = new List<Reservation>(toCreate);
+        var attempts = 0;
+        var maxAttempts = toCreate * 8;
+
+        while (reservations.Count < toCreate && attempts < maxAttempts)
+        {
+            attempts++;
+            var roll = rng.Next(100);
+            try
+            {
+                Reservation? reservation = null;
+
+                if (roll < 50 && desks.Count > 0)
+                {
+                    reservation = CreateSeededHourlyReservation(
+                        tenants[rng.Next(tenants.Count)],
+                        desks[rng.Next(desks.Count)],
+                        rng);
+                }
+                else if (roll < 80 && parking.Count > 0)
+                {
+                    reservation = CreateSeededHourlyReservation(
+                        tenants[rng.Next(tenants.Count)],
+                        parking[rng.Next(parking.Count)],
+                        rng);
+                }
+                else if (rooms.Count > 0 && roomMonthStarts.Count > 0)
+                {
+                    reservation = CreateSeededRoomReservation(
+                        tenants[rng.Next(tenants.Count)],
+                        rooms[rng.Next(rooms.Count)],
+                        roomMonthStarts[rng.Next(roomMonthStarts.Count)],
+                        rng);
+                }
+                else if (desks.Count > 0)
+                {
+                    reservation = CreateSeededHourlyReservation(
+                        tenants[rng.Next(tenants.Count)],
+                        desks[rng.Next(desks.Count)],
+                        rng);
+                }
+
+                if (reservation is null)
+                {
+                    continue;
+                }
+
+                if (!PresentationReservationSeedPlanner.PeriodEndsBeforeOccupancyFree(
+                        reservation.Period.EndUtc))
+                {
+                    continue;
+                }
+
+                FinalizeSeededReservation(reservation, rng);
+                reservations.Add(reservation);
+            }
+            catch (DomainException)
+            {
+                // Skip invalid random draws.
+            }
+            catch (ArgumentException)
+            {
+                // Skip invalid periods.
+            }
+        }
+
+        return reservations;
+    }
+
+    private static Reservation CreateSeededHourlyReservation(
+        Tenant tenant,
+        Space space,
+        Random rng)
+    {
+        var dayOffset = rng.Next(PresentationReservationSeedPlanner.TotalHistoryDays());
+        var day = PresentationReservationSeedPlanner.HistoryFromUtc.Date.AddDays(dayOffset);
+        var startHour = 8 + rng.Next(0, 9);
+        var durationHours = 1 + rng.Next(0, 8);
+        var start = DateTime.SpecifyKind(day.AddHours(startHour), DateTimeKind.Utc);
+        var end = start.AddHours(durationHours);
+
+        if (end > PresentationReservationSeedPlanner.OccupancyFreeFromUtc)
+        {
+            end = PresentationReservationSeedPlanner.OccupancyFreeFromUtc;
+            if (end - start < TimeSpan.FromHours(1))
+            {
+                start = end.AddHours(-2);
+            }
+        }
+
+        var createClock = start.AddHours(-(2 + rng.Next(0, 10)));
+        return new Reservation(tenant, space, new DateRange(start, end), clockUtc: createClock);
+    }
+
+    private static Reservation CreateSeededRoomReservation(
+        Tenant tenant,
+        Room room,
+        DateTime monthStartUtc,
+        Random rng)
+    {
+        var createClock = monthStartUtc.AddDays(-(3 + rng.Next(0, 10)));
+        var period = DateRange.ForCalendarMonths(monthStartUtc, 1);
+        return new Reservation(tenant, room, period, clockUtc: createClock);
+    }
+
+    private static void FinalizeSeededReservation(Reservation reservation, Random rng)
+    {
+        // Stay inside the shortest payment window (desk/parking: 15 minutes).
+        var payClock = reservation.CreatedAtUtc.AddMinutes(1 + rng.Next(0, 12));
+        TrySeedPayAndConfirm(reservation, payClock);
+
+        // Most become completed; a minority stay cancelled after confirm for ledger variety.
+        if (rng.Next(100) < 10 && reservation.Status == ReservationStatus.Confirmed)
+        {
+            reservation.Cancel();
+            return;
+        }
+
+        reservation.TryCompleteIfDue(PresentationReservationSeedPlanner.OccupancyFreeFromUtc);
+    }
+
+    private static List<Space> CreatePresentationSpacesForLocation(Location location)
+    {
+        var total = PresentationSpaceSeedPlanner.ResolveTotalCount(location.Code);
+        var (deskCount, roomCount, parkingCount) = PresentationSpaceSeedPlanner.SplitByType(total);
+        var prefix = location.Code.Trim().ToUpperInvariant();
+        var spaces = new List<Space>(total);
+
+        for (var index = 1; index <= deskCount; index++)
+        {
+            var floorNumber = PresentationSpaceSeedPlanner.ResolveFloorNumber(
+                SpaceType.Desk,
+                index - 1,
+                location.MinFloorNumber,
+                location.MaxFloorNumber);
+            var rate = 22m + ((index - 1) % 5) * 2m;
+
+            spaces.Add(new Desk(
+                name: $"Desk {index}",
+                code: $"{prefix}-DSK-{index:00}",
+                hourlyRate: new Money(rate),
+                locationId: location.Id,
+                floor: floorNumber.ToString(),
+                zone: "Open Office",
+                description: $"Hot desk {index} at {location.NameEn}.",
+                floorNumber: floorNumber));
+        }
+
+        for (var index = 1; index <= roomCount; index++)
+        {
+            var floorNumber = PresentationSpaceSeedPlanner.ResolveFloorNumber(
+                SpaceType.Room,
+                index - 1,
+                location.MinFloorNumber,
+                location.MaxFloorNumber);
+            var rate = 1800m + ((index - 1) % 6) * 250m;
+            var area = 12m + ((index - 1) % 5) * 4m;
+            var capacity = 2 + ((index - 1) % 4);
+
+            spaces.Add(new Room(
+                name: $"Room {index}",
+                code: $"{prefix}-RM-{index:00}",
+                monthlySubscriptionRate: new Money(rate),
+                areaSquareMeters: area,
+                capacity: capacity,
+                locationId: location.Id,
+                description: $"Private room {index} at {location.NameEn}.",
+                floorNumber: floorNumber));
+        }
+
+        for (var index = 1; index <= parkingCount; index++)
+        {
+            var floorNumber = PresentationSpaceSeedPlanner.ResolveFloorNumber(
+                SpaceType.ParkingSpace,
+                index - 1,
+                location.MinFloorNumber,
+                location.MaxFloorNumber);
+            var rate = 6m + ((index - 1) % 4);
+            var spot = $"{prefix}-P{index:00}";
+
+            spaces.Add(new ParkingSpace(
+                name: $"Parking {index}",
+                code: $"{prefix}-PRK-{index:00}",
+                spotNumber: spot,
+                hourlyRate: new Money(rate),
+                locationId: location.Id,
+                level: floorNumber == location.MinFloorNumber ? "Outdoor" : floorNumber.ToString(),
+                description: $"Parking spot {index} at {location.NameEn}.",
+                floorNumber: floorNumber));
+        }
+
+        return spaces;
     }
 
     private static void EnsureTenantIfMissing(

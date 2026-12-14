@@ -21,10 +21,10 @@ public sealed class GetManagerStatsQueryValidator : AbstractValidator<GetManager
                     return true;
                 }
 
-                var spanDays = (query.ToUtc.Value.Date - query.FromUtc.Value.Date).TotalDays + 1;
-                return spanDays <= ManagerStatsLimits.MaxRangeDays;
+                return ManagerStatsLimits.InclusiveMonthSpan(query.FromUtc.Value, query.ToUtc.Value)
+                       <= ManagerStatsLimits.MaxRangeMonths;
             })
             .WithMessage(
-                $"Report range cannot exceed {ManagerStatsLimits.MaxRangeDays} days.");
+                $"Report range cannot exceed {ManagerStatsLimits.MaxRangeMonths} months.");
     }
 }

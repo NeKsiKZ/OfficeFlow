@@ -128,10 +128,16 @@ export function CampusMapCanvas({
     const current = displayRef.current
     const next: DisplaySnapshot = { floor, imageUrl, spaces, emptyMessage }
     const floorChanged = current.floor !== floor
+    const imageChanged = current.imageUrl !== imageUrl
 
-    // Same floor — update placements / image live (filters, data refresh).
+    // Same floor — update zones / messages live (filters). Never blank the canvas.
     if (!floorChanged) {
       displayRef.current = next
+      // Keep opacity at full when only filter membership changes.
+      if (!imageChanged) {
+        contentOpacityRef.current = 1
+        contentTargetRef.current = 1
+      }
       return
     }
 
@@ -148,7 +154,7 @@ export function CampusMapCanvas({
       return
     }
 
-    // Optional short fade-in of the new floor only (no fade-out of old zones).
+    // Short fade-in of the new floor only (no fade-out of old zones).
     contentOpacityRef.current = 0
     contentTargetRef.current = 1
   }, [floor, imageUrl, spaces, emptyMessage])

@@ -465,6 +465,12 @@
     transition: opacity 160ms var(--ease-out);
   }
 
+  .of-modal {
+    background: var(--of-bg-solid);
+    border: 2px solid var(--of-separator);
+    box-shadow: none;
+  }
+
   /* Right construction drawer */
   .of-drawer {
     @apply fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col;
@@ -597,6 +603,30 @@
     transition-delay: 30ms;
   }
 
+  /* Staggered list reveal — set --of-stagger-i (0-based). Composite-only. */
+  .of-stagger {
+    animation: of-reveal 320ms var(--ease-out) both;
+    animation-delay: calc(var(--of-stagger-i, 0) * 70ms);
+  }
+
+  .of-stagger-fast {
+    animation: of-reveal 240ms var(--ease-out) both;
+    animation-delay: calc(var(--of-stagger-i, 0) * 28ms);
+  }
+
+  .of-fade {
+    animation: of-fade-in 280ms var(--ease-out) both;
+  }
+
+  .of-skeleton {
+    background-color: var(--of-fill-strong);
+    animation: of-skeleton-pulse 1.15s ease-in-out infinite;
+  }
+
+  .of-skeleton-line {
+    @apply of-skeleton h-3 w-full;
+  }
+
   @starting-style {
     .of-enter {
       opacity: 0;
@@ -629,6 +659,36 @@
 @keyframes of-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes of-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes of-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes of-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.42;
   }
 }
 
@@ -705,6 +765,10 @@
   .of-drawer,
   .of-enter,
   .of-enter-delayed,
+  .of-stagger,
+  .of-stagger-fast,
+  .of-fade,
+  .of-skeleton,
   .of-row,
   body {
     transition-duration: 0.01ms !important;
@@ -717,9 +781,18 @@
   }
 
   .of-enter,
-  .of-enter-delayed {
+  .of-enter-delayed,
+  .of-stagger,
+  .of-stagger-fast,
+  .of-fade {
     opacity: 1;
     transform: none;
+    animation: none !important;
+  }
+
+  .of-skeleton {
+    animation: none !important;
+    opacity: 0.55;
   }
 
   .of-spinner {

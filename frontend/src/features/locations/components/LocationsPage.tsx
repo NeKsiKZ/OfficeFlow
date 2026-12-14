@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import {
@@ -7,7 +7,7 @@ import {
 } from '../../../i18n/localizedContent'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
-import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
+import { StatusBlock } from '../../../components/ui/StatusBlock'
 import { useClientPagination } from '../../../hooks/useClientPagination'
 import { getAuthUser } from '../../auth/auth'
 import { SpaceFilterBar } from '../../spaces/components/SpaceFilterBar'
@@ -97,13 +97,19 @@ export function LocationsPage() {
         </p>
 
         {buildingsLoading ? (
-          <LoadingBlock
-            label={
+          <div
+            className="of-grid-frame grid grid-cols-1 md:grid-cols-3"
+            aria-busy="true"
+            aria-label={
               filtering
                 ? t('locations.filtering')
                 : t('locations.loading')
             }
-          />
+          >
+            {Array.from({ length: 6 }, (_, index) => (
+              <BuildingCardSkeleton key={index} index={index} />
+            ))}
+          </div>
         ) : null}
 
         {buildingsError ? (
@@ -142,13 +148,14 @@ export function LocationsPage() {
         visibleLocations.length > 0 ? (
           <div className="space-y-4">
           <div className="of-grid-frame grid grid-cols-1 md:grid-cols-3">
-            {pagination.items.map((location) => {
+            {pagination.items.map((location, index) => {
               const matchCount = matchCounts?.get(location.id)
               return (
                 <Link
                   key={location.id}
                   to={`/locations/${location.id}`}
-                  className="of-grid-cell group flex flex-col no-underline transition-colors"
+                  className="of-grid-cell of-stagger group flex flex-col no-underline transition-colors"
+                  style={{ '--of-stagger-i': index } as CSSProperties}
                 >
                   <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[color:var(--of-separator)] bg-[color:var(--of-map-floor)]">
                     {location.imageUrl ? (
@@ -245,5 +252,25 @@ export function LocationsPage() {
         ) : null}
       </div>
     </section>
+  )
+}
+
+function BuildingCardSkeleton({ index }: { index: number }) {
+  return (
+    <div
+      className="of-grid-cell of-stagger flex flex-col"
+      style={{ '--of-stagger-i': index } as CSSProperties}
+      aria-hidden
+    >
+      <div className="of-skeleton aspect-[4/3] w-full border-b border-[color:var(--of-separator)]" />
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="of-skeleton-line max-w-[4.5rem]" />
+        <div className="of-skeleton-line h-5 max-w-[85%]" />
+        <div className="of-skeleton-line max-w-[60%]" />
+        <div className="of-skeleton-line mt-2 max-w-[95%]" />
+        <div className="of-skeleton-line max-w-[70%]" />
+        <div className="of-skeleton-line mt-auto max-w-[8rem]" />
+      </div>
+    </div>
   )
 }

@@ -1,10 +1,20 @@
 import axios from 'axios'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
-import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
+import { ReservationTableSkeleton } from '../../../components/ui/Skeletons'
+import { SortableTh } from '../../../components/ui/SortableTh'
+import { StatusBlock } from '../../../components/ui/StatusBlock'
 import { useClientPagination } from '../../../hooks/useClientPagination'
+import { useConfirmDialog } from '../../../hooks/useConfirmDialog'
+import { useTableSort } from '../../../hooks/useTableSort'
 import { getAuthUser } from '../../auth/auth'
 import {
   filterReservations,
@@ -46,6 +56,7 @@ function getApiErrorMessage(error: unknown, fallback: string): string {
 
 export function MyReservations() {
   const { t } = useTranslation()
+  const { confirm, dialog } = useConfirmDialog()
   const user = getAuthUser()
   const [reservations, setReservations] = useState<Reservation[]>([])
   const [filters, setFilters] = useState<ReservationFilters>({})
@@ -54,12 +65,26 @@ export function MyReservations() {
   const [actionError, setActionError] = useState<string | null>(null)
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [paymentTarget, setPaymentTarget] = useState<Reservation | null>(null)
+  const [staggerRows, setStaggerRows] = useState(true)
 
   const filteredReservations = useMemo(
     () => filterReservations(reservations, filters),
     [reservations, filters],
   )
-  const pagination = useClientPagination(filteredReservations)
+  const reservationSortAccessors = useMemo(
+    () => ({
+      space: (reservation: Reservation) => reservation.spaceName,
+      from: (reservation: Reservation) => reservation.startTimeUtc,
+      to: (reservation: Reservation) => reservation.endTimeUtc,
+      cost: (reservation: Reservation) => reservation.totalCostAmount,
+      status: (reservation: Reservation) => reservation.status,
+      payment: (reservation: Reservation) => reservation.paymentStatus,
+    }),
+    [],
+  )
+  const { sortedItems: sortedReservations, sortKey, direction, requestSort } =
+    useTableSort(filteredReservations, reservationSortAccessors)
+  const pagination = useClientPagination(sortedReservations)
 
   const loadReservations = useCallback(async () => {
     if (!user?.tenantId) {
@@ -86,10 +111,20 @@ export function MyReservations() {
     void loadReservations()
   }, [loadReservations])
 
+  useEffect(() => {
+    if (!isLoading && filteredReservations.length > 0 && staggerRows) {
+      const timer = window.setTimeout(() => setStaggerRows(false), 900)
+      return () => window.clearTimeout(timer)
+    }
+  }, [isLoading, filteredReservations.length, staggerRows])
+
   async function handleCancel(reservation: Reservation) {
-    const confirmed = window.confirm(
-      t('reservations.cancelConfirm', { name: reservation.spaceName }),
-    )
+    const confirmed = await confirm({
+      title: t('common.confirmCancelTitle'),
+      message: t('reservations.cancelConfirm', { name: reservation.spaceName }),
+      confirmLabel: t('reservations.cancel'),
+      tone: 'danger',
+    })
     if (!confirmed) {
       return
     }
@@ -125,11 +160,11 @@ export function MyReservations() {
         description={t('reservations.mineDescription')}
       />
 
-      {!isLoading && !error && reservations.length > 0 ? (
+      {!error ? (
         <ReservationFilterBar filters={filters} onChange={setFilters} />
       ) : null}
 
-      {isLoading ? <LoadingBlock label={t('reservations.loading')} /> : null}
+      {isLoading ? <ReservationTableSkeleton columns={7} /> : null}
 
       {error ? (
         <StatusBlock tone="error" title={t('reservations.loadErrorTitle')}>
@@ -154,22 +189,64 @@ export function MyReservations() {
 
       {!isLoading && !error && filteredReservations.length > 0 ? (
         <div className="space-y-3">
-          <div className="of-surface of-enter-delayed hidden overflow-hidden md:block">
+          <div className="of-surface hidden overflow-hidden md:block">
             <table className="min-w-full divide-y divide-[color:var(--of-separator)] text-left text-[0.875rem]">
               <thead className="bg-[color:var(--of-bg)] text-ink-400">
                 <tr>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.space')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.from')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.to')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.cost')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.status')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.payment')}</th>
-                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.actions')}</th>
+                  <SortableTh
+                    label={t('reservations.space')}
+                    active={sortKey === 'space'}
+                    direction={direction}
+                    onClick={() => requestSort('space')}
+                  />
+                  <SortableTh
+                    label={t('reservations.from')}
+                    active={sortKey === 'from'}
+                    direction={direction}
+                    onClick={() => requestSort('from')}
+                  />
+                  <SortableTh
+                    label={t('reservations.to')}
+                    active={sortKey === 'to'}
+                    direction={direction}
+                    onClick={() => requestSort('to')}
+                  />
+                  <SortableTh
+                    label={t('reservations.cost')}
+                    active={sortKey === 'cost'}
+                    direction={direction}
+                    onClick={() => requestSort('cost')}
+                  />
+                  <SortableTh
+                    label={t('common.status')}
+                    active={sortKey === 'status'}
+                    direction={direction}
+                    onClick={() => requestSort('status')}
+                  />
+                  <SortableTh
+                    label={t('reservations.payment')}
+                    active={sortKey === 'payment'}
+                    direction={direction}
+                    onClick={() => requestSort('payment')}
+                  />
+                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">
+                    {t('common.actions')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[color:var(--of-separator)]">
-                {pagination.items.map((reservation) => (
-                  <tr key={reservation.id} className="of-row">
+                {pagination.items.map((reservation, index) => (
+                  <tr
+                    key={reservation.id}
+                    className={['of-row', staggerRows ? 'of-stagger' : '']
+                      .filter(Boolean)
+                      .join(' ')}
+                    style={
+                      staggerRows
+                        ? ({ '--of-stagger-i': index } as CSSProperties)
+                        : undefined
+                    }
+                  >
                     <td className="px-4 py-3 font-medium tracking-[-0.01em] text-ink-900">
                       {reservation.spaceName}
                     </td>
@@ -225,10 +302,20 @@ export function MyReservations() {
           </div>
 
           <div className="grid grid-cols-1 gap-3 md:hidden">
-            {pagination.items.map((reservation) => (
+            {pagination.items.map((reservation, index) => (
               <article
                 key={reservation.id}
-                className="of-surface of-enter-delayed space-y-3 p-4"
+                className={[
+                  'of-surface space-y-3 p-4',
+                  staggerRows ? 'of-stagger' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                style={
+                  staggerRows
+                    ? ({ '--of-stagger-i': index } as CSSProperties)
+                    : undefined
+                }
               >
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="font-semibold tracking-[-0.01em] text-ink-900">
@@ -300,6 +387,8 @@ export function MyReservations() {
           onPaid={() => void handlePaymentPaid()}
         />
       ) : null}
+
+      {dialog}
     </section>
   )
 }

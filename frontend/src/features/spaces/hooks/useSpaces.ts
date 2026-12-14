@@ -6,7 +6,10 @@ import type { Space } from '../types'
 
 interface UseSpacesResult {
   spaces: Space[]
+  /** True only before the first successful load for the current location. */
   isLoading: boolean
+  /** True while any request is in flight (keeps previous spaces visible). */
+  isFetching: boolean
   error: string | null
   refetch: () => void
 }
@@ -29,15 +32,23 @@ function getErrorMessage(error: unknown): string {
 
 export function useSpaces(filters: SpaceFilters = {}): UseSpacesResult {
   const [spaces, setSpaces] = useState<Space[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const [isInitialLoading, setIsInitialLoading] = useState(true)
+  const [isFetching, setIsFetching] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
+
+  // Location change: drop stale catalog from the previous building.
+  useEffect(() => {
+    setSpaces([])
+    setIsInitialLoading(true)
+    setError(null)
+  }, [filters.locationId])
 
   useEffect(() => {
     let isActive = true
 
     async function loadSpaces() {
-      setIsLoading(true)
+      setIsFetching(true)
       setError(null)
 
       try {
@@ -48,11 +59,12 @@ export function useSpaces(filters: SpaceFilters = {}): UseSpacesResult {
       } catch (err) {
         if (isActive) {
           setError(getErrorMessage(err))
-          setSpaces([])
+          // Keep previous catalog on soft refetch failure (location reset clears).
         }
       } finally {
         if (isActive) {
-          setIsLoading(false)
+          setIsFetching(false)
+          setIsInitialLoading(false)
         }
       }
     }
@@ -76,7 +88,8 @@ export function useSpaces(filters: SpaceFilters = {}): UseSpacesResult {
 
   return {
     spaces,
-    isLoading,
+    isLoading: isInitialLoading,
+    isFetching,
     error,
     refetch: () => setReloadToken((token) => token + 1),
   }

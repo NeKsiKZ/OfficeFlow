@@ -214,7 +214,7 @@ export function MockPaymentCard({
                     }
                     onClick={() => setMethod('card')}
                   >
-                    <span className="of-stamp">CARD</span>
+                    <span className="of-stamp">{t('payments.cardStamp')}</span>
                     <p className="of-caption mt-2">{t('payments.cardHint')}</p>
                   </button>
                 </div>
@@ -301,8 +301,6 @@ export function MockPaymentCard({
                   </div>
                 </div>
               )}
-
-              <p className="of-caption">{t('payments.hint')}</p>
 
               {error ? (
                 <div className="of-alert-error" role="alert">

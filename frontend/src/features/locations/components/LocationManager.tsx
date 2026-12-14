@@ -1,12 +1,16 @@
 import axios from 'axios'
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { resolveLocalized } from '../../../i18n/localizedContent'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
+import { SortableTh } from '../../../components/ui/SortableTh'
 import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
 import { useClientPagination } from '../../../hooks/useClientPagination'
+import { useConfirmDialog } from '../../../hooks/useConfirmDialog'
+import { useTableSort } from '../../../hooks/useTableSort'
+import { floorCount } from '../../../lib/tableSort'
 import {
   DEFAULT_MAX_FLOOR,
   DEFAULT_MIN_FLOOR,
@@ -49,8 +53,24 @@ function getApiErrorMessage(error: unknown, fallback: string): string {
 
 export function LocationManager() {
   const { t, i18n } = useTranslation()
+  const { confirm, dialog } = useConfirmDialog()
   const { locations, isLoading, error, refetch } = useLocations()
-  const pagination = useClientPagination(locations)
+  const locationSortAccessors = useMemo(
+    () => ({
+      code: (location: Location) => location.code,
+      name: (location: Location) =>
+        resolveLocalized(location.nameEn, location.namePl, i18n.language),
+      floors: (location: Location) =>
+        floorCount(location.minFloorNumber, location.maxFloorNumber),
+      auto: (location: Location) => location.autoConfirmReservations,
+      spaces: (location: Location) => location.spaceCount,
+      status: (location: Location) => (location.isActive ? 1 : 0),
+    }),
+    [i18n.language],
+  )
+  const { sortedItems: sortedLocations, sortKey, direction, requestSort } =
+    useTableSort(locations, locationSortAccessors)
+  const pagination = useClientPagination(sortedLocations)
   const [nameEn, setNameEn] = useState('')
   const [namePl, setNamePl] = useState('')
   const [code, setCode] = useState('')
@@ -251,17 +271,19 @@ export function LocationManager() {
   }
 
   async function handleDelete(location: Location) {
-    if (
-      !window.confirm(
-        t('locations.deleteConfirm', {
-          name: resolveLocalized(
-            location.nameEn,
-            location.namePl,
-            i18n.language,
-          ),
-        }),
-      )
-    ) {
+    const confirmed = await confirm({
+      title: t('common.confirmDeleteTitle'),
+      message: t('locations.deleteConfirm', {
+        name: resolveLocalized(
+          location.nameEn,
+          location.namePl,
+          i18n.language,
+        ),
+      }),
+      confirmLabel: t('common.delete'),
+      tone: 'danger',
+    })
+    if (!confirmed) {
       return
     }
 
@@ -482,24 +504,48 @@ export function LocationManager() {
                     <th className="px-4 py-3 text-center font-medium">
                       {t('locations.image')}
                     </th>
-                    <th className="px-4 py-3 text-center font-medium">
-                      {t('common.code')}
-                    </th>
-                    <th className="px-4 py-3 text-center font-medium">
-                      {t('common.name')}
-                    </th>
-                    <th className="px-4 py-3 text-center font-medium">
-                      {t('locations.floors')}
-                    </th>
-                    <th className="px-4 py-3 text-center font-medium">
-                      {t('locations.auto')}
-                    </th>
-                    <th className="px-4 py-3 text-center font-medium">
-                      {t('locations.spaces')}
-                    </th>
-                    <th className="px-4 py-3 text-center font-medium">
-                      {t('common.status')}
-                    </th>
+                    <SortableTh
+                      label={t('common.code')}
+                      active={sortKey === 'code'}
+                      direction={direction}
+                      onClick={() => requestSort('code')}
+                      align="center"
+                    />
+                    <SortableTh
+                      label={t('common.name')}
+                      active={sortKey === 'name'}
+                      direction={direction}
+                      onClick={() => requestSort('name')}
+                      align="center"
+                    />
+                    <SortableTh
+                      label={t('locations.floors')}
+                      active={sortKey === 'floors'}
+                      direction={direction}
+                      onClick={() => requestSort('floors')}
+                      align="center"
+                    />
+                    <SortableTh
+                      label={t('locations.auto')}
+                      active={sortKey === 'auto'}
+                      direction={direction}
+                      onClick={() => requestSort('auto')}
+                      align="center"
+                    />
+                    <SortableTh
+                      label={t('locations.spaces')}
+                      active={sortKey === 'spaces'}
+                      direction={direction}
+                      onClick={() => requestSort('spaces')}
+                      align="center"
+                    />
+                    <SortableTh
+                      label={t('common.status')}
+                      active={sortKey === 'status'}
+                      direction={direction}
+                      onClick={() => requestSort('status')}
+                      align="center"
+                    />
                     <th className="px-4 py-3 text-center font-medium">
                       {t('common.actions')}
                     </th>
@@ -662,6 +708,8 @@ export function LocationManager() {
           </div>
         ) : null}
       </div>
+
+      {dialog}
     </section>
   )
 }

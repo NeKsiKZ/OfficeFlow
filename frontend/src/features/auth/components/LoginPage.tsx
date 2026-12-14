@@ -87,9 +87,6 @@ export function LoginPage() {
               <p className="mt-2 font-mono text-[0.75rem] uppercase tracking-[0.14em] text-brand-600">
                 #0044FF
               </p>
-              <p className="mt-1 font-mono text-[0.6875rem] text-ink-400">
-                {t('auth.blueprintInk')}
-              </p>
             </div>
           </div>
         </aside>

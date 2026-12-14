@@ -1,11 +1,21 @@
 import axios from 'axios'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router-dom'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
-import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
+import { ReservationTableSkeleton } from '../../../components/ui/Skeletons'
+import { SortableTh } from '../../../components/ui/SortableTh'
+import { StatusBlock } from '../../../components/ui/StatusBlock'
 import { useClientPagination } from '../../../hooks/useClientPagination'
+import { useConfirmDialog } from '../../../hooks/useConfirmDialog'
+import { useTableSort } from '../../../hooks/useTableSort'
 import { getAuthUser } from '../../auth/auth'
 import {
   filterReservations,
@@ -59,18 +69,32 @@ export function ReservationsPage() {
 
 function ManagerReservationsPanel() {
   const { t } = useTranslation()
+  const { confirm, dialog } = useConfirmDialog()
   const [reservations, setReservations] = useState<Reservation[]>([])
   const [filters, setFilters] = useState<ReservationFilters>({})
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [staggerRows, setStaggerRows] = useState(true)
 
   const filteredReservations = useMemo(
     () => filterReservations(reservations, filters),
     [reservations, filters],
   )
-  const pagination = useClientPagination(filteredReservations)
+  const reservationSortAccessors = useMemo(
+    () => ({
+      space: (reservation: Reservation) => reservation.spaceName,
+      from: (reservation: Reservation) => reservation.startTimeUtc,
+      to: (reservation: Reservation) => reservation.endTimeUtc,
+      cost: (reservation: Reservation) => reservation.totalCostAmount,
+      status: (reservation: Reservation) => reservation.status,
+    }),
+    [],
+  )
+  const { sortedItems: sortedReservations, sortKey, direction, requestSort } =
+    useTableSort(filteredReservations, reservationSortAccessors)
+  const pagination = useClientPagination(sortedReservations)
 
   const loadReservations = useCallback(async () => {
     setIsLoading(true)
@@ -91,6 +115,13 @@ function ManagerReservationsPanel() {
     void loadReservations()
   }, [loadReservations])
 
+  useEffect(() => {
+    if (!isLoading && filteredReservations.length > 0 && staggerRows) {
+      const timer = window.setTimeout(() => setStaggerRows(false), 900)
+      return () => window.clearTimeout(timer)
+    }
+  }, [isLoading, filteredReservations.length, staggerRows])
+
   async function handleConfirm(reservation: Reservation) {
     setActionError(null)
     setBusyId(reservation.id)
@@ -106,9 +137,12 @@ function ManagerReservationsPanel() {
   }
 
   async function handleCancel(reservation: Reservation) {
-    const confirmed = window.confirm(
-      t('reservations.cancelConfirm', { name: reservation.spaceName }),
-    )
+    const confirmed = await confirm({
+      title: t('common.confirmCancelTitle'),
+      message: t('reservations.cancelConfirm', { name: reservation.spaceName }),
+      confirmLabel: t('reservations.cancel'),
+      tone: 'danger',
+    })
     if (!confirmed) {
       return
     }
@@ -134,11 +168,11 @@ function ManagerReservationsPanel() {
         description={t('reservations.managerDescription')}
       />
 
-      {!isLoading && !error && reservations.length > 0 ? (
+      {!error ? (
         <ReservationFilterBar filters={filters} onChange={setFilters} />
       ) : null}
 
-      {isLoading ? <LoadingBlock label={t('reservations.loading')} /> : null}
+      {isLoading ? <ReservationTableSkeleton columns={6} /> : null}
 
       {error ? (
         <StatusBlock
@@ -175,23 +209,60 @@ function ManagerReservationsPanel() {
 
       {!isLoading && !error && filteredReservations.length > 0 ? (
         <div className="space-y-3">
-          <div className="of-surface of-enter-delayed overflow-x-auto">
+          <div className="of-surface overflow-x-auto">
             <table className="min-w-full divide-y divide-[color:var(--of-separator)] text-left text-[0.875rem]">
               <thead className="bg-[color:var(--of-bg)] text-ink-400">
                 <tr>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.space')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.from')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.to')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('reservations.cost')}</th>
-                  <th className="px-4 py-3 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.status')}</th>
-                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">{t('common.actions')}</th>
+                  <SortableTh
+                    label={t('reservations.space')}
+                    active={sortKey === 'space'}
+                    direction={direction}
+                    onClick={() => requestSort('space')}
+                  />
+                  <SortableTh
+                    label={t('reservations.from')}
+                    active={sortKey === 'from'}
+                    direction={direction}
+                    onClick={() => requestSort('from')}
+                  />
+                  <SortableTh
+                    label={t('reservations.to')}
+                    active={sortKey === 'to'}
+                    direction={direction}
+                    onClick={() => requestSort('to')}
+                  />
+                  <SortableTh
+                    label={t('reservations.cost')}
+                    active={sortKey === 'cost'}
+                    direction={direction}
+                    onClick={() => requestSort('cost')}
+                  />
+                  <SortableTh
+                    label={t('common.status')}
+                    active={sortKey === 'status'}
+                    direction={direction}
+                    onClick={() => requestSort('status')}
+                  />
+                  <th className="px-4 py-3 text-right font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em]">
+                    {t('common.actions')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[color:var(--of-separator)]">
-                {pagination.items.map((reservation) => {
+                {pagination.items.map((reservation, index) => {
                   const isBusy = busyId === reservation.id
                   return (
-                    <tr key={reservation.id} className="of-row">
+                    <tr
+                      key={reservation.id}
+                      className={['of-row', staggerRows ? 'of-stagger' : '']
+                        .filter(Boolean)
+                        .join(' ')}
+                      style={
+                        staggerRows
+                          ? ({ '--of-stagger-i': index } as CSSProperties)
+                          : undefined
+                      }
+                    >
                       <td className="px-4 py-3 font-medium tracking-[-0.01em] text-ink-900">
                         {reservation.spaceName}
                       </td>
@@ -257,6 +328,8 @@ function ManagerReservationsPanel() {
           />
         </div>
       ) : null}
+
+      {dialog}
     </section>
   )
 }

@@ -62,5 +62,8 @@ export interface ManagerStatsFilters {
   toUtc?: string
 }
 
-/** Max inclusive day span for custom dashboard ranges (matches backend). */
-export const MANAGER_STATS_MAX_RANGE_DAYS = 90
+/** Max inclusive calendar months for dashboard ranges (matches backend). */
+export const MANAGER_STATS_MAX_RANGE_MONTHS = 24
+
+/** Ranges longer than this use monthly bars (matches backend). */
+export const MANAGER_STATS_DAILY_SERIES_MAX_DAYS = 62

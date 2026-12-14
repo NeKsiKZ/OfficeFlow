@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { resolveLocalized } from '../../../i18n/localizedContent'
 import { PageHeader } from '../../../components/ui/PageHeader'
+import { SpaceListSkeleton } from '../../../components/ui/Skeletons'
 import { LoadingBlock, StatusBlock } from '../../../components/ui/StatusBlock'
 import { fetchLocationById } from '../../locations/locationsApi'
 import type { Location } from '../../locations/types'
@@ -75,7 +76,8 @@ export function SpacesPage() {
     [filters, locationId],
   )
 
-  const { spaces, isLoading, error, refetch } = useSpaces(scopedFilters)
+  const { spaces, isLoading, isFetching, error, refetch } =
+    useSpaces(scopedFilters)
 
   useEffect(() => {
     if (!selectedSpaceIdFromNav || spaces.length === 0) {
@@ -93,11 +95,11 @@ export function SpacesPage() {
     [spaces],
   )
 
+  // Keep map/list mounted while filters refetch (stale-until-ready).
   const showWorkspace =
     !isLoading &&
     !error &&
-    ((view === 'map' && spaces.length > 0) ||
-      (view === 'list' && listSpaces.length > 0))
+    (view === 'map' || listSpaces.length > 0 || isFetching)
 
   function handleViewChange(next: SpacesViewMode) {
     setView(next)
@@ -163,11 +165,13 @@ export function SpacesPage() {
 
       <div className="pt-6">
         {isLoading ? (
-          <LoadingBlock
-            label={
-              view === 'map' ? t('spaces.loadingMap') : t('spaces.loadingSpaces')
-            }
-          />
+          view === 'map' ? (
+            <LoadingBlock label={t('spaces.loadingMap')} />
+          ) : (
+            <div className="border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)] p-4 sm:p-5">
+              <SpaceListSkeleton />
+            </div>
+          )
         ) : null}
 
         {error ? (
@@ -184,16 +188,19 @@ export function SpacesPage() {
           </StatusBlock>
         ) : null}
 
-        {!isLoading && !error && view === 'map' && spaces.length === 0 ? (
-          <StatusBlock>{t('spaces.noMatchFilters')}</StatusBlock>
-        ) : null}
-
-        {!isLoading && !error && view === 'list' && listSpaces.length === 0 ? (
+        {!isLoading &&
+        !isFetching &&
+        !error &&
+        view === 'list' &&
+        listSpaces.length === 0 ? (
           <StatusBlock>{t('spaces.noAvailableMatchFilters')}</StatusBlock>
         ) : null}
 
         {showWorkspace ? (
-          <div className="of-enter-delayed border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)] p-4 sm:p-5">
+          <div
+            className="border border-[color:var(--of-separator)] bg-[color:var(--of-bg-solid)] p-4 sm:p-5"
+            aria-busy={isFetching}
+          >
             {view === 'map' ? (
               <OfficeMap
                 locationId={locationId}
@@ -210,6 +217,7 @@ export function SpacesPage() {
                 spaces={listSpaces}
                 selectedSpaceId={selectedSpace?.id}
                 onSelect={setSelectedSpace}
+                stagger={!isFetching}
               />
             )}
           </div>

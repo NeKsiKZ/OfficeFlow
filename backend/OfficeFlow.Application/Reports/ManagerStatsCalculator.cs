@@ -125,7 +125,11 @@ public static class ManagerStatsCalculator
     {
         if (fromUtc.HasValue && toUtc.HasValue)
         {
-            return (BuildDailySeries(recognized, fromUtc.Value, toUtc.Value), "day");
+            var daySpan = ManagerStatsLimits.InclusiveDaySpan(fromUtc.Value, toUtc.Value);
+            if (daySpan <= ManagerStatsLimits.DailySeriesMaxDays)
+            {
+                return (BuildDailySeries(recognized, fromUtc.Value, toUtc.Value), "day");
+            }
         }
 
         return (BuildMonthlySeries(recognized, fromUtc, toUtc, generatedAtUtc), "month");
@@ -179,7 +183,7 @@ public static class ManagerStatsCalculator
 
         var startMonth = fromUtc.HasValue
             ? new DateTime(fromUtc.Value.Year, fromUtc.Value.Month, 1, 0, 0, 0, DateTimeKind.Utc)
-            : endMonth.AddMonths(-5);
+            : endMonth.AddMonths(-(ManagerStatsLimits.MaxRangeMonths - 1));
 
         if (startMonth > endMonth)
         {

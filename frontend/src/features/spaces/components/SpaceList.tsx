@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
 import { useClientPagination } from '../../../hooks/useClientPagination'
@@ -13,6 +14,8 @@ interface SpaceListProps {
   spaces: Space[]
   selectedSpaceId?: string | null
   onSelect: (space: Space) => void
+  /** Stagger rows on mount (filters remount parent — keep true). */
+  stagger?: boolean
 }
 
 function metaLabel(space: Space): string {
@@ -33,6 +36,7 @@ export function SpaceList({
   spaces,
   selectedSpaceId,
   onSelect,
+  stagger = true,
 }: SpaceListProps) {
   const { t } = useTranslation()
   const pagination = useClientPagination(spaces)
@@ -40,7 +44,7 @@ export function SpaceList({
   return (
     <div className="space-y-3">
       <div className="of-grid-frame grid grid-cols-1">
-        {pagination.items.map((space) => {
+        {pagination.items.map((space, index) => {
           const isSelected = selectedSpaceId === space.id
           const occupied = !space.isActive
 
@@ -49,11 +53,17 @@ export function SpaceList({
               key={space.id}
               className={[
                 'of-grid-cell flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:flex-nowrap',
+                stagger ? 'of-stagger' : '',
                 occupied ? 'of-hatch' : '',
                 isSelected
                   ? 'outline outline-2 outline-offset-[-2px] outline-brand-600'
                   : '',
               ].join(' ')}
+              style={
+                stagger
+                  ? ({ '--of-stagger-i': index } as CSSProperties)
+                  : undefined
+              }
             >
               {space.isActive ? (
                 <span className="of-stamp inline-flex w-[7.5rem] shrink-0 justify-center">
