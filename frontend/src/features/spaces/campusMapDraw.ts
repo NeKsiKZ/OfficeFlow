@@ -283,28 +283,6 @@ function drawSpaceTile(
     ctx.globalAlpha = inactive ? palette.inactiveAlpha : 1
   }
 
-  // Vibrancy-ish labels: heavier weight, higher contrast
-  const nameSize = w < 70 ? 9.5 : 11.5
-  ctx.fillStyle = palette.ink
-  ctx.font = `600 ${nameSize}px "Space Grotesk", system-ui, sans-serif`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-
-  const nameY =
-    placement.space.type === SpaceType.Desk && h > 36 ? y + h * 0.7 : y + h * 0.44
-  const maxChars = Math.max(6, Math.floor(w / (nameSize * 0.55)))
-  const name =
-    placement.space.name.length > maxChars
-      ? `${placement.space.name.slice(0, maxChars - 1)}…`
-      : placement.space.name
-  ctx.fillText(name, x + w / 2, nameY)
-
-  if (h > 42 && w > 50) {
-    ctx.fillStyle = palette.mutedLabel
-    ctx.font = '500 9px "IBM Plex Mono", ui-monospace, monospace'
-    ctx.fillText(placement.space.code, x + w / 2, nameY + nameSize + 3)
-  }
-
   ctx.restore()
 }
 

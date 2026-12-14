@@ -6,7 +6,7 @@ export const SYSTEM_MAX_FLOOR = 50
 
 export const DEFAULT_MIN_FLOOR = 0
 export const DEFAULT_MAX_FLOOR = 2
-export const DEFAULT_CAMPUS_FLOOR = 1
+export const DEFAULT_CAMPUS_FLOOR = 0
 
 /** @deprecated Prefer buildFloorRange from the selected location. */
 export const CAMPUS_FLOORS = buildFloorRange(DEFAULT_MIN_FLOOR, DEFAULT_MAX_FLOOR)
@@ -32,10 +32,6 @@ export function clampFloor(
 }
 
 export function formatFloorLabel(floor: number): string {
-  if (floor === 0) {
-    return i18n.t('floors.ground')
-  }
-
   if (floor < 0) {
     return i18n.t('floors.basement', { floor })
   }

@@ -101,13 +101,11 @@ const pl: TranslationResources = {
     authentication: 'Uwierzytelnianie',
     signIn: 'Zaloguj się',
     signingIn: 'Logowanie…',
-    demoBody:
-      'Demo bez hasła — logowanie e-mailem. Spróbuj manager@officeflow.local, jan.kowalski@officeflow.local lub anna.nowak@officeflow.local (hasło opcjonalne).',
     email: 'E-mail',
     emailPlaceholder: 'ty@przyklad.pl',
-    passwordOptional: 'Hasło (opcjonalne)',
-    passwordPlaceholder: 'Nie wymagane w trybie demo',
-    loginFailed: 'Logowanie nie powiodło się. Sprawdź e-mail i spróbuj ponownie.',
+    password: 'Hasło',
+    passwordPlaceholder: '••••••••',
+    loginFailed: 'Logowanie nie powiodło się. Sprawdź e-mail i hasło.',
     system: 'System',
     systemBody:
       'Terminal rezerwacji przestrzeni. Biurka, pokoje, parking — księga UTC.',
@@ -150,7 +148,7 @@ const pl: TranslationResources = {
   locations: {
     catalogTitle: 'Lokalizacje',
     catalogDescription:
-      'Filtruj po typie przestrzeni, metrażu, pojemności lub cenie — widoczne zostają tylko budynki z pasującymi przestrzeniami.',
+      'Filtruj po typie przestrzeni, metrażu, ilości osób lub cenie.',
     manageLocations: 'Zarządzaj lokalizacjami',
     filterBySpaces: 'Filtruj budynki po przestrzeniach',
     buildings: 'Budynki',
@@ -172,7 +170,7 @@ const pl: TranslationResources = {
     openFloorPlan: 'Otwórz plan piętra →',
     manageTitle: 'Zarządzaj lokalizacjami',
     manageDescription:
-      'Konfiguruj budynki: zakres pięter, autopotwierdzanie rezerwacji i dane lokalizacji.',
+      'Konfiguruj budynki: piętra, autopotwierdzanie i dane lokalizacji.',
     backToLocations: '← Lokalizacje',
     addLocation: 'Dodaj lokalizację',
     newLocation: 'Nowa lokalizacja',
@@ -236,8 +234,8 @@ const pl: TranslationResources = {
     spaceType: 'Typ przestrzeni',
     minArea: 'Min. powierzchnia m²',
     maxArea: 'Max. powierzchnia m²',
-    minCapacity: 'Min. pojemność',
-    maxCapacity: 'Max. pojemność',
+    minCapacity: 'Min. ilość osób',
+    maxCapacity: 'Max. ilość osób',
     viewMode: 'Tryb widoku przestrzeni',
     map: 'Mapa',
     list: 'Lista',

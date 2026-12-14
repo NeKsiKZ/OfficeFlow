@@ -26,11 +26,12 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, LoginRes
     public async Task<LoginResult> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
         var email = request.Email.Trim().ToLowerInvariant();
+        EnsureValidPassword(request.Password);
+
         var expiresAtUtc = DateTime.UtcNow.AddMinutes(_jwtSettings.ExpirationMinutes);
 
         if (email.Equals(_jwtSettings.ManagerEmail.Trim(), StringComparison.OrdinalIgnoreCase))
         {
-            // Passwordless demo login for the configured manager account.
             var managerToken = _jwtTokenService.GenerateToken(
                 subject: "manager",
                 email: email,
@@ -48,7 +49,6 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, LoginRes
             throw new UnauthorizedAccessException("Tenant account is inactive.");
         }
 
-        // Passwordless demo login: identity is resolved solely by tenant email.
         var tenantToken = _jwtTokenService.GenerateToken(
             subject: tenant.Id.ToString(),
             email: tenant.Email,
@@ -57,5 +57,16 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, LoginRes
             expiresAtUtc: expiresAtUtc);
 
         return new LoginResult(tenantToken, tenant.Email, Roles.Tenant, expiresAtUtc, tenant.Id);
+    }
+
+    private void EnsureValidPassword(string? password)
+    {
+        var expected = _jwtSettings.DemoPassword ?? string.Empty;
+        if (string.IsNullOrEmpty(expected)
+            || string.IsNullOrEmpty(password)
+            || !string.Equals(password, expected, StringComparison.Ordinal))
+        {
+            throw new UnauthorizedAccessException("Invalid email or password.");
+        }
     }
 }

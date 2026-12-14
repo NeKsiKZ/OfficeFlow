@@ -112,7 +112,15 @@ using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     context.Database.Migrate();
-    DbInitializer.Initialize(context);
+
+    // Presentation logins (admin is config-only; tenants are ensured here).
+    DbInitializer.EnsurePresentationAccounts(context);
+
+    // Set Database:SeedOnStartup=false to keep an empty schema for manual presentation data.
+    if (builder.Configuration.GetValue("Database:SeedOnStartup", defaultValue: true))
+    {
+        DbInitializer.Initialize(context);
+    }
 }
 
 app.UseMiddleware<GlobalExceptionMiddleware>();

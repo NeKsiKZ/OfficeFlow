@@ -82,10 +82,8 @@ export function OfficeMap({
   const [previewToLocal, setPreviewToLocal] = useState('')
 
   useEffect(() => {
-    setFloor((current) =>
-      clampFloor(current, minFloorNumber, maxFloorNumber),
-    )
-  }, [minFloorNumber, maxFloorNumber])
+    setFloor(clampFloor(0, minFloorNumber, maxFloorNumber))
+  }, [locationId, minFloorNumber, maxFloorNumber])
 
   useEffect(() => {
     if (!previewRangeUtc) {

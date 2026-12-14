@@ -127,7 +127,7 @@ function drawSpacePolygon(
   selectedId: string | null,
   pressedId: string | null,
   hoverAmount: number,
-  pressAmount: number,
+  _pressAmount: number,
 ): void {
   const colors = colorsForAvailability(space.availabilityStatus)
   const isHovered = hoveredId === space.id
@@ -158,15 +158,6 @@ function drawSpacePolygon(
     ctx.stroke()
   }
 
-  const centroid = polygonCentroid(space.polygon)
-  const labelX = centroid.x * width
-  const labelY = centroid.y * height + (isPressed ? 1 * pressAmount : 0)
-
-  ctx.fillStyle = palette.ink
-  ctx.font = '600 11px "IBM Plex Mono", ui-monospace, monospace'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(space.name, labelX, labelY)
   ctx.restore()
 }
 

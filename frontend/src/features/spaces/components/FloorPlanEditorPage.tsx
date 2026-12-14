@@ -1192,7 +1192,7 @@ export function FloorPlanEditorPage() {
                         : 'text-ink-500',
                     ].join(' ')}
                   >
-                    {value === 0 ? 'G' : value}
+                    {value}
                   </button>
                 )
               })}

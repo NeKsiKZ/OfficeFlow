@@ -9,5 +9,9 @@ public sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
         RuleFor(command => command.Email)
             .NotEmpty()
             .EmailAddress();
+
+        RuleFor(command => command.Password)
+            .NotEmpty()
+            .WithMessage("Password is required.");
     }
 }

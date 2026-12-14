@@ -55,6 +55,16 @@ export function SpaceList({
                   : '',
               ].join(' ')}
             >
+              {space.isActive ? (
+                <span className="of-stamp inline-flex w-[7.5rem] shrink-0 justify-center">
+                  ■ AVAILABLE
+                </span>
+              ) : (
+                <span className="of-stamp-danger inline-flex w-[7.5rem] shrink-0 justify-center">
+                  OCCUPIED
+                </span>
+              )}
+
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-mono text-[0.625rem] uppercase tracking-[0.14em] text-[color:var(--of-ink-secondary)]">
@@ -63,18 +73,13 @@ export function SpaceList({
                   <span className="font-mono text-[0.625rem] text-[color:var(--of-ink-secondary)]">
                     {space.code}
                   </span>
-                  {space.isActive ? (
-                    <span className="of-stamp shrink-0">■ AVAILABLE</span>
-                  ) : (
-                    <span className="of-stamp-danger shrink-0">OCCUPIED</span>
-                  )}
                 </div>
                 <h2 className="mt-0.5 truncate font-display text-base font-semibold tracking-[-0.02em] text-ink-900">
                   {space.name}
                 </h2>
               </div>
 
-              <div className="flex shrink-0 flex-col items-start sm:items-end">
+              <div className="flex w-28 shrink-0 flex-col items-end">
                 <p className="of-ledger-num font-mono text-sm font-semibold tabular-nums text-ink-900">
                   {formatSpaceRate(space)}
                 </p>
@@ -86,7 +91,7 @@ export function SpaceList({
               <button
                 type="button"
                 onClick={() => onSelect(space)}
-                className="of-btn-accent shrink-0 px-3 py-2"
+                className="of-btn-accent w-[7.5rem] shrink-0 justify-center px-3 py-2"
                 disabled={!space.isActive}
               >
                 {isSelected ? t('spaces.selected') : t('spaces.reserve')}

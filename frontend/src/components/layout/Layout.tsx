@@ -10,7 +10,6 @@ export function Layout() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const user = getAuthUser()
-  const nowLabel = new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z'
 
   function handleLogout() {
     clearToken()
@@ -80,18 +79,6 @@ export function Layout() {
                 {t('chrome.logout')}
               </button>
             </div>
-          </div>
-
-          <div className="of-cad-statusbar justify-between border-t border-[color:var(--of-separator)]">
-            <span>
-              USER{' '}
-              {user
-                ? `${user.role.toUpperCase()} // ${user.email}`
-                : t('chrome.userGuest')}
-            </span>
-            <span className="hidden sm:inline">SCALE 1:100</span>
-            <span className="tabular-nums">UTC {nowLabel}</span>
-            <span className="text-brand-600">SYS OK</span>
           </div>
         </div>
       </header>

@@ -476,17 +476,33 @@ export function LocationManager() {
         {!isLoading && !error ? (
           <div className="of-grid-frame overflow-x-auto">
             <div className="of-grid-cell p-0">
-              <table className="w-full min-w-[52rem] border-collapse text-left">
+              <table className="w-full min-w-[72rem] border-collapse text-left">
                 <thead>
                   <tr className="border-b border-[color:var(--of-separator)] font-mono text-[0.625rem] uppercase tracking-[0.14em] text-[color:var(--of-ink-secondary)]">
-                    <th className="px-4 py-3 font-medium">{t('locations.image')}</th>
-                    <th className="px-4 py-3 font-medium">{t('common.code')}</th>
-                    <th className="px-4 py-3 font-medium">{t('common.name')}</th>
-                    <th className="px-4 py-3 font-medium">{t('locations.floors')}</th>
-                    <th className="px-4 py-3 font-medium">{t('locations.auto')}</th>
-                    <th className="px-4 py-3 font-medium">{t('locations.spaces')}</th>
-                    <th className="px-4 py-3 font-medium">{t('common.status')}</th>
-                    <th className="px-4 py-3 font-medium">{t('common.actions')}</th>
+                    <th className="px-4 py-3 text-center font-medium">
+                      {t('locations.image')}
+                    </th>
+                    <th className="px-4 py-3 text-center font-medium">
+                      {t('common.code')}
+                    </th>
+                    <th className="px-4 py-3 text-center font-medium">
+                      {t('common.name')}
+                    </th>
+                    <th className="px-4 py-3 text-center font-medium">
+                      {t('locations.floors')}
+                    </th>
+                    <th className="px-4 py-3 text-center font-medium">
+                      {t('locations.auto')}
+                    </th>
+                    <th className="px-4 py-3 text-center font-medium">
+                      {t('locations.spaces')}
+                    </th>
+                    <th className="px-4 py-3 text-center font-medium">
+                      {t('common.status')}
+                    </th>
+                    <th className="px-4 py-3 text-center font-medium">
+                      {t('common.actions')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -495,8 +511,12 @@ export function LocationManager() {
                       key={location.id}
                       className="border-b border-[color:var(--of-separator-soft)]"
                     >
-                      <td className="px-4 py-3">
-                        <div className="h-14 w-20 overflow-hidden border border-[color:var(--of-separator-soft)] bg-[color:var(--of-map-floor)]">
+                      <td className="relative w-40 p-0">
+                        <div
+                          className="pointer-events-none invisible min-h-[6.5rem]"
+                          aria-hidden
+                        />
+                        <div className="absolute inset-2 overflow-hidden border border-[color:var(--of-separator-soft)] bg-[color:var(--of-map-floor)]">
                           {location.imageUrl ? (
                             <img
                               src={resolveLocationImageUrl(location.imageUrl)}
@@ -508,10 +528,10 @@ export function LocationManager() {
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs">
+                      <td className="px-4 py-3 text-center font-mono text-xs">
                         {location.code}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 text-center">
                         <div className="font-display font-medium">
                           {resolveLocalized(
                             location.nameEn,
@@ -525,48 +545,50 @@ export function LocationManager() {
                           </div>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs tabular-nums">
+                      <td className="px-4 py-3 text-center font-mono text-xs tabular-nums">
                         {location.minFloorNumber}…{location.maxFloorNumber}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 text-center">
                         <span
-                          className={
+                          className={[
+                            'inline-flex w-[3.25rem] justify-center',
                             location.autoConfirmReservations
                               ? 'of-stamp-brand'
-                              : 'of-stamp'
-                          }
+                              : 'of-stamp',
+                          ].join(' ')}
                         >
                           {location.autoConfirmReservations ? 'ON' : 'OFF'}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs tabular-nums">
+                      <td className="px-4 py-3 text-center font-mono text-xs tabular-nums">
                         {location.spaceCount}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 text-center">
                         <span
-                          className={
-                            location.isActive ? 'of-stamp' : 'of-stamp-danger'
-                          }
+                          className={[
+                            'inline-flex w-[5.5rem] justify-center',
+                            location.isActive ? 'of-stamp' : 'of-stamp-danger',
+                          ].join(' ')}
                         >
                           {location.isActive ? 'ACTIVE' : 'INACTIVE'}
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-2">
+                        <div className="mx-auto grid w-fit grid-cols-[4.75rem_4.75rem_9.75rem_7.25rem_7.5rem_5.25rem] items-center gap-2 whitespace-nowrap">
                           <button
                             type="button"
-                            className="of-btn-ghost"
+                            className="of-btn-ghost w-full justify-center px-2 text-center"
                             onClick={() => startEdit(location)}
                           >
                             {t('common.edit')}
                           </button>
                           <Link
                             to={`/locations/${location.id}`}
-                            className="of-btn-ghost"
+                            className="of-btn-ghost w-full justify-center px-2 text-center"
                           >
                             {t('common.open')}
                           </Link>
-                          <label className="of-btn-ghost cursor-pointer">
+                          <label className="of-btn-ghost w-full cursor-pointer justify-center px-2 text-center">
                             {uploadingId === location.id
                               ? t('locations.uploading')
                               : t('locations.uploadPhoto')}
@@ -586,7 +608,7 @@ export function LocationManager() {
                           </label>
                           <button
                             type="button"
-                            className="of-btn-ghost"
+                            className="of-btn-ghost w-full justify-center px-2 text-center"
                             onClick={() => void handleToggleAutoConfirm(location)}
                           >
                             {location.autoConfirmReservations
@@ -595,7 +617,7 @@ export function LocationManager() {
                           </button>
                           <button
                             type="button"
-                            className="of-btn-ghost"
+                            className="of-btn-ghost w-full justify-center px-2 text-center"
                             onClick={() => void handleToggleActive(location)}
                           >
                             {location.isActive
@@ -604,7 +626,7 @@ export function LocationManager() {
                           </button>
                           <button
                             type="button"
-                            className="of-btn-ghost text-[color:var(--of-danger)]"
+                            className="of-btn-ghost w-full justify-center px-2 text-center text-[color:var(--of-danger)]"
                             disabled={deletingId === location.id}
                             onClick={() => void handleDelete(location)}
                           >

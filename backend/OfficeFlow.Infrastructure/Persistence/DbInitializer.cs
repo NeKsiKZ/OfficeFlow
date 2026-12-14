@@ -14,10 +14,10 @@ public static class DbInitializer
         Guid.Parse("a1111111-1111-1111-1111-111111111111");
 
     /// <summary>
-    /// Demo accounts (passwordless JWT login ignores password, but keep them for documentation):
-    /// Manager: manager@officeflow.local / Manager123!
-    /// Tenant:  jan.kowalski@officeflow.local / Tenant123!
-    /// Tenant:  anna.nowak@officeflow.local / Tenant123!
+    /// Presentation accounts (shared password from Jwt:DemoPassword, default Password123):
+    /// Manager: admin@officeflow.com
+    /// Tenant:  jan@officeflow.com
+    /// Tenant:  anna@officeflow.com
     /// </summary>
     public static void Initialize(ApplicationDbContext context)
     {
@@ -25,6 +25,47 @@ public static class DbInitializer
         SeedTenantsAndSpaces(context);
         SeedAdditionalServices(context);
         SeedHistoricalReservations(context);
+    }
+
+    /// <summary>
+    /// Ensures the two presentation tenant accounts exist without seeding spaces/reservations.
+    /// Manager login is config-based (<c>Jwt:ManagerEmail</c>) and does not need a DB row.
+    /// </summary>
+    public static void EnsurePresentationAccounts(ApplicationDbContext context)
+    {
+        EnsureTenantIfMissing(
+            context,
+            firstName: "Jan",
+            lastName: "Kowalski",
+            email: "jan@officeflow.com",
+            phoneNumber: "+48 500 100 200",
+            companyName: "Kowalski Consulting");
+
+        EnsureTenantIfMissing(
+            context,
+            firstName: "Anna",
+            lastName: "Nowak",
+            email: "anna@officeflow.com",
+            phoneNumber: "+48 501 200 300",
+            companyName: "Nowak Design Studio");
+    }
+
+    private static void EnsureTenantIfMissing(
+        ApplicationDbContext context,
+        string firstName,
+        string lastName,
+        string email,
+        string? phoneNumber,
+        string? companyName)
+    {
+        var normalizedEmail = email.Trim().ToLowerInvariant();
+        if (context.Tenants.Any(tenant => tenant.Email == normalizedEmail))
+        {
+            return;
+        }
+
+        context.Tenants.Add(new Tenant(firstName, lastName, normalizedEmail, phoneNumber, companyName));
+        context.SaveChanges();
     }
 
     private static Location EnsureDefaultLocation(ApplicationDbContext context)
@@ -66,13 +107,13 @@ public static class DbInitializer
                 new Tenant(
                     firstName: "Jan",
                     lastName: "Kowalski",
-                    email: "jan.kowalski@officeflow.local",
+                    email: "jan@officeflow.com",
                     phoneNumber: "+48 500 100 200",
                     companyName: "Kowalski Consulting"),
                 new Tenant(
                     firstName: "Anna",
                     lastName: "Nowak",
-                    email: "anna.nowak@officeflow.local",
+                    email: "anna@officeflow.com",
                     phoneNumber: "+48 501 200 300",
                     companyName: "Nowak Design Studio")
             };

@@ -15,7 +15,7 @@ export function LoginPage() {
   const location = useLocation()
   const existingUser = getAuthUser()
 
-  const [email, setEmail] = useState('manager@officeflow.local')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -32,7 +32,7 @@ export function LoginPage() {
     try {
       const result = await login({
         email,
-        password: password || undefined,
+        password,
       })
 
       setToken(result.token)
@@ -111,7 +111,6 @@ export function LoginPage() {
             <div className="mb-8 space-y-2">
               <p className="of-caption">{t('auth.authentication')}</p>
               <h1 className="of-title">{t('auth.signIn')}</h1>
-              <p className="of-body">{t('auth.demoBody')}</p>
             </div>
 
             <form className="space-y-4" onSubmit={handleSubmit}>
@@ -129,8 +128,9 @@ export function LoginPage() {
               </label>
 
               <label className="block space-y-1.5">
-                <span className="of-label">{t('auth.passwordOptional')}</span>
+                <span className="of-label">{t('auth.password')}</span>
                 <input
+                  required
                   type="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}

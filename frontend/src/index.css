@@ -251,17 +251,20 @@
     color: var(--of-bg);
   }
 
-  /* 1px construction grid — dark/ink gutter between parchment cells */
+  /* 1px construction grid — lines via cell inset shadows so empty tracks stay parchment */
   .of-grid-frame {
     display: grid;
-    gap: 1px;
-    background: var(--of-bg-grid);
+    gap: 0;
+    background: var(--of-bg-solid);
     border: 1px solid var(--of-separator);
   }
 
   .of-grid-cell {
     background: var(--of-bg-solid);
     border: none;
+    box-shadow:
+      inset -1px 0 0 0 var(--of-separator),
+      inset 0 -1px 0 0 var(--of-separator);
   }
 
   a.of-grid-cell:hover,

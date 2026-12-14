@@ -99,13 +99,11 @@ const en = {
     authentication: 'Authentication',
     signIn: 'Sign in',
     signingIn: 'Signing in…',
-    demoBody:
-      'Passwordless demo login by email. Try manager@officeflow.local, jan.kowalski@officeflow.local or anna.nowak@officeflow.local (password optional).',
     email: 'Email',
     emailPlaceholder: 'you@example.com',
-    passwordOptional: 'Password (optional)',
-    passwordPlaceholder: 'Not required in demo mode',
-    loginFailed: 'Login failed. Check the email and try again.',
+    password: 'Password',
+    passwordPlaceholder: '••••••••',
+    loginFailed: 'Login failed. Check the email and password and try again.',
     system: 'System',
     systemBody:
       'Space reservation terminal. Desks, rooms, parking — UTC ledger.',
@@ -148,7 +146,7 @@ const en = {
   locations: {
     catalogTitle: 'Locations',
     catalogDescription:
-      'Filter by space type, size, capacity, or price — only buildings with matching spaces stay visible.',
+      'Filter by space type, size, headcount, or price.',
     manageLocations: 'Manage locations',
     filterBySpaces: 'Filter buildings by spaces',
     buildings: 'Buildings',
@@ -234,8 +232,8 @@ const en = {
     spaceType: 'Space type',
     minArea: 'Min area m²',
     maxArea: 'Max area m²',
-    minCapacity: 'Min capacity',
-    maxCapacity: 'Max capacity',
+    minCapacity: 'Min. headcount',
+    maxCapacity: 'Max. headcount',
     viewMode: 'Spaces view mode',
     map: 'Map',
     list: 'List',
